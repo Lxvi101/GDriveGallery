@@ -1,0 +1,84 @@
+name: 🐛 Bug report
+description: Something is broken or behaves unexpectedly.
+title: "[bug] "
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug report! Please fill out
+        every section so we can triage quickly.
+
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: A clear, concise description of the bug.
+      placeholder: When I clicked X, the gallery did Y instead of Z.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Numbered steps starting from a fresh `bun run dev`.
+      placeholder: |
+        1. Sign in with Google
+        2. Create a workspace scoped to "Photos"
+        3. Click the favorites toggle
+        4. ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / screenshots
+      description: |
+        Paste any relevant output from `~/.gdrive-gallery/logs/app.log`
+        (production) or the `bun run dev` stdout. Drop screenshots in too.
+      render: shell
+
+  - type: input
+    id: version
+    attributes:
+      label: Version / commit SHA
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: OS
+      placeholder: macOS 15.1, Ubuntu 24.04, Windows 11, ...
+    validations:
+      required: true
+
+  - type: input
+    id: bun
+    attributes:
+      label: Bun + Node version
+      placeholder: "Bun 1.3.6, Node 24.6"
+
+  - type: input
+    id: browser
+    attributes:
+      label: Browser (if relevant)
+      placeholder: "Chrome 130, Safari 18, Firefox 132"
+
+  - type: checkboxes
+    id: pre-checks
+    attributes:
+      label: Sanity checks
+      options:
+        - label: I ran `bun run doctor` and it passed
+        - label: I checked existing issues for duplicates
+        - label: I'm on the latest `main`

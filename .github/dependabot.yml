@@ -1,0 +1,25 @@
+version: 2
+updates:
+  # JS dependencies via npm registry (Bun's lockfile is read by Dependabot's
+  # npm ecosystem analyzer; package.json is the source of truth).
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "09:00"
+    open-pull-requests-limit: 5
+    labels:
+      - "dependencies"
+    groups:
+      # Bundle minor / patch bumps into one PR per ecosystem to reduce noise.
+      minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    labels:
+      - "dependencies"
+      - "ci"

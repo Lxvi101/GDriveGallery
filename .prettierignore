@@ -1,0 +1,11 @@
+node_modules
+.next
+out
+dist
+build
+coverage
+bun.lock
+bun.lockb
+*.tsbuildinfo
+next-env.d.ts
+.gdrive-gallery
