@@ -62,6 +62,8 @@ export function useDriveEvents(onEvent?: (e: DriveEvent) => void): void {
           if (data.scope === "files" || data.scope === "all") {
             qc.invalidateQueries({ queryKey: ["files"] });
             qc.invalidateQueries({ queryKey: ["sync-status"] });
+            qc.invalidateQueries({ queryKey: ["workspaces"] });
+            qc.invalidateQueries({ queryKey: ["cache-stats"] });
           }
           if (data.scope === "exclusions" || data.scope === "all") {
             qc.invalidateQueries({ queryKey: ["exclusions"] });

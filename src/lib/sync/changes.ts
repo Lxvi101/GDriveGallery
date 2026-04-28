@@ -1,13 +1,14 @@
 import { drive, driveRun } from "@/lib/drive/client";
 import { withRetry } from "@/lib/drive/retry";
 import { CHANGES_LIST_FIELDS, classifyKind, driveFileToUpsert } from "@/lib/drive/types";
-import { expandFolderSubtree } from "@/lib/drive/folders";
 import { filesRepo, rowToDto } from "@/lib/db/repositories/files";
 import { syncStateRepo } from "@/lib/db/repositories/sync-state";
-import { settingsRepo } from "@/lib/db/repositories/settings";
+import { workspacesRepo } from "@/lib/db/repositories/workspaces";
 import { eventBus } from "@/lib/events/bus";
 import { enqueueWarm } from "@/lib/cache/thumb-warmer";
 import { logger } from "@/lib/log/logger";
+
+import { resolveAndCacheWorkspaceScopes } from "./scope";
 
 /**
  * Incremental sync: drain Drive's Changes feed since `pageToken`.
@@ -23,8 +24,7 @@ export async function runIncrementalSync(signal?: AbortSignal): Promise<{
   pageTokenAdvanced: boolean;
 }> {
   const log = logger().child({ component: "incremental-sync" });
-  const scope = settingsRepo.getScope();
-  if (!scope) return { upserts: 0, deletes: 0, pageTokenAdvanced: false };
+  if (workspacesRepo.count() === 0) return { upserts: 0, deletes: 0, pageTokenAdvanced: false };
 
   const startToken = syncStateRepo.getPageToken();
   if (!startToken) {
@@ -39,11 +39,11 @@ export async function runIncrementalSync(signal?: AbortSignal): Promise<{
   const upsertedIds: string[] = [];
   const deletedIds: string[] = [];
 
-  // Pre-resolve folder scope once per tick (cheap-ish; small folder trees).
-  const scopeFolders =
-    scope.mode === "folder" && scope.folderId
-      ? await expandFolderSubtree(scope.folderId, signal)
-      : null;
+  // Pre-resolve the union of all workspace scopes once per tick. The
+  // resolver also refreshes each workspace's cached descendants table,
+  // so the runtime query layer stays in sync with Drive moves/renames.
+  const unioned = await resolveAndCacheWorkspaceScopes(signal);
+  const scopeFolders = unioned.allDrive ? null : unioned.folderIds;
 
   while (pageToken) {
     if (signal?.aborted) throw new DOMException("Aborted", "AbortError");
@@ -128,7 +128,7 @@ export async function runIncrementalSync(signal?: AbortSignal): Promise<{
     const dtos = upsertedIds
       .map((id) => filesRepo.byId(id))
       .filter((r): r is NonNullable<typeof r> => r != null)
-      .map(rowToDto);
+      .map((r) => rowToDto(r));
     if (dtos.length > 0) eventBus.emit({ type: "upsert", files: dtos });
     // Background-warm so the new tiles are instantly viewable.
     enqueueWarm(upsertedIds);

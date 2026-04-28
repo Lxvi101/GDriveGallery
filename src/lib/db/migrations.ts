@@ -105,6 +105,74 @@ const MIGRATIONS: Migration[] = [
       ALTER TABLE thumb_cache ADD COLUMN content_type TEXT NOT NULL DEFAULT 'image/webp';
     `,
   },
+  {
+    version: 4,
+    description: "workspaces, favorites, per-workspace exclusions",
+    up: `
+      -- A workspace is a saved scope + filter configuration. Users can have
+      -- many; the active one is stored under settings.active_workspace_id.
+      -- Files themselves are global (the sync worker walks the union of all
+      -- workspace scopes), but each workspace filters at query time using
+      -- its own scope subtree + its own exclusion + favorite sets.
+      CREATE TABLE IF NOT EXISTS workspaces (
+        id                TEXT PRIMARY KEY,
+        name              TEXT NOT NULL,
+        scope_mode        TEXT NOT NULL CHECK (scope_mode IN ('all','folder')),
+        scope_folder_id   TEXT,
+        scope_folder_name TEXT,
+        sort_order        INTEGER NOT NULL DEFAULT 0,
+        created_at        INTEGER NOT NULL
+      );
+
+      -- Cached descendants for each workspace's scope folder. Lets the
+      -- query layer answer "is this file inside the active workspace's
+      -- scope?" with a single JOIN against files.parents (json_each).
+      CREATE TABLE IF NOT EXISTS workspace_scope_descendants (
+        workspace_id  TEXT NOT NULL,
+        descendant_id TEXT NOT NULL,
+        PRIMARY KEY (workspace_id, descendant_id),
+        FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_workspace_scope_desc_descendant
+        ON workspace_scope_descendants (descendant_id);
+
+      -- Per-workspace favorites. PK + cascading FK keeps things clean.
+      CREATE TABLE IF NOT EXISTS favorites (
+        workspace_id TEXT NOT NULL,
+        file_id      TEXT NOT NULL,
+        added_at     INTEGER NOT NULL,
+        PRIMARY KEY (workspace_id, file_id),
+        FOREIGN KEY (workspace_id) REFERENCES workspaces(id) ON DELETE CASCADE
+      );
+      CREATE INDEX IF NOT EXISTS idx_favorites_file ON favorites(file_id);
+
+      -- Migrate existing exclusions: tag them with a 'default' workspace
+      -- so they don't disappear post-upgrade. We add the column nullable,
+      -- backfill, then enforce NOT NULL via a CHECK in the queries.
+      ALTER TABLE excluded_folders ADD COLUMN workspace_id TEXT;
+      ALTER TABLE excluded_descendants ADD COLUMN workspace_id TEXT;
+
+      -- Materialize the default workspace from the legacy settings keys
+      -- (scope_mode / scope_folder_id / scope_folder_name).
+      INSERT INTO workspaces (id, name, scope_mode, scope_folder_id, scope_folder_name, sort_order, created_at)
+      VALUES (
+        'default',
+        'My Library',
+        COALESCE((SELECT value FROM settings WHERE key = 'scope_mode'), 'all'),
+        (SELECT value FROM settings WHERE key = 'scope_folder_id'),
+        (SELECT value FROM settings WHERE key = 'scope_folder_name'),
+        0,
+        unixepoch() * 1000
+      );
+
+      UPDATE excluded_folders SET workspace_id = 'default' WHERE workspace_id IS NULL;
+      UPDATE excluded_descendants SET workspace_id = 'default' WHERE workspace_id IS NULL;
+
+      -- Mark the default workspace as active.
+      INSERT INTO settings (key, value) VALUES ('active_workspace_id', 'default')
+      ON CONFLICT(key) DO UPDATE SET value = excluded.value;
+    `,
+  },
 ];
 
 export function runMigrations(handle: DatabaseType): void {

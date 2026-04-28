@@ -1,33 +1,41 @@
 import { drive, driveRun } from "@/lib/drive/client";
 import { withRetry } from "@/lib/drive/retry";
 import { FILE_LIST_FIELDS, MEDIA_QUERY, driveFileToUpsert } from "@/lib/drive/types";
-import { expandFolderSubtree } from "@/lib/drive/folders";
 import { filesRepo, type FileUpsert } from "@/lib/db/repositories/files";
 import { syncStateRepo } from "@/lib/db/repositories/sync-state";
-import { settingsRepo, type ScopeConfig } from "@/lib/db/repositories/settings";
+import { workspacesRepo } from "@/lib/db/repositories/workspaces";
 import { eventBus } from "@/lib/events/bus";
 import { rowToDto } from "@/lib/db/repositories/files";
 import { enqueueWarm } from "@/lib/cache/thumb-warmer";
 import { logger } from "@/lib/log/logger";
 
+import { resolveAndCacheWorkspaceScopes } from "./scope";
+
 /**
  * Full sync.
  *
- * Walks every image/video in scope, upserts into the local index, and
- * detects deletions (rows we have that Drive no longer reports).
+ * Walks every image/video in the union of all workspace scopes, upserts
+ * into the local index, and detects deletions (rows we had that Drive no
+ * longer reports). Also captures a fresh `startPageToken` so the
+ * incremental loop has a baseline.
  *
- * On completion, also captures a fresh `startPageToken` so the incremental
- * loop has a baseline.
+ * Architecture note: since v4 the file index is global and workspaces
+ * filter at query time. This sync runs against the UNION of every
+ * workspace's scope subtree — files no workspace cares about are not
+ * indexed at all (saving Drive API quota and disk).
  */
 export async function runFullSync(signal?: AbortSignal): Promise<{ upserts: number; deletes: number }> {
   const log = logger().child({ component: "full-sync" });
-  const scope = settingsRepo.getScope();
-  if (!scope) {
-    log.warn("no scope configured; skipping full sync");
+  if (workspacesRepo.count() === 0) {
+    log.warn("no workspaces configured; skipping full sync");
     return { upserts: 0, deletes: 0 };
   }
 
-  log.info({ scope: scope.mode, folderId: scope.folderId }, "starting full sync");
+  const scope = await resolveAndCacheWorkspaceScopes(signal);
+  log.info(
+    { allDrive: scope.allDrive, distinctFolders: scope.folderIds.size },
+    "starting full sync",
+  );
   const start = Date.now();
 
   // Capture the page token EARLY so any changes happening during the full
@@ -38,12 +46,11 @@ export async function runFullSync(signal?: AbortSignal): Promise<{ upserts: numb
   );
   const startPageToken = startTokenRes.data.startPageToken ?? null;
 
-  const folderIds = await scopeFolderIds(scope, signal);
-  const queryParts = [MEDIA_QUERY, "trashed = false"];
-  // For folder-scoped sync we don't filter in the query (Drive's `in parents`
-  // is single-level and we'd need an OR-chain that explodes); we filter
-  // post-hoc using the resolved folder set instead.
-  const q = queryParts.join(" and ");
+  // For folder-scoped sync we don't filter in the Drive query (`in parents`
+  // is single-level and an OR-chain explodes); we filter post-hoc using the
+  // resolved descendant set instead.
+  const q = [MEDIA_QUERY, "trashed = false"].join(" and ");
+  const folderIds = scope.allDrive ? null : scope.folderIds;
 
   const seenIds = new Set<string>();
   const before = filesRepo.allIds();
@@ -119,12 +126,6 @@ export async function runFullSync(signal?: AbortSignal): Promise<{ upserts: numb
   const durMs = Date.now() - start;
   log.info({ upserts, deletes: toDelete.length, durMs }, "full sync complete");
   return { upserts, deletes: toDelete.length };
-}
-
-async function scopeFolderIds(scope: ScopeConfig, signal?: AbortSignal): Promise<Set<string> | null> {
-  if (scope.mode === "all") return null;
-  if (!scope.folderId) return null;
-  return expandFolderSubtree(scope.folderId, signal);
 }
 
 function rowInScope(parentsJson: string | null, folderIds: Set<string>): boolean {

@@ -31,12 +31,15 @@ export interface FileRow {
 export type FileUpsert = Omit<FileRow, "indexed_at" | "trashed"> & { trashed?: number };
 
 export interface ListOptions {
+  /** Required: every list view runs in the context of a workspace. */
+  workspaceId: string;
   cursor?: string;
   limit: number;
   kind?: MediaKind;
   sort: SortKey;
   dir: SortDirection;
   q?: string;
+  favoritesOnly?: boolean;
 }
 
 export interface ListResult {
@@ -67,27 +70,61 @@ function decodeCursor(cursor: string): { sortValue: string; id: string } | null 
 }
 
 /**
- * SQL fragment that excludes any file whose `parents` JSON array contains an
- * id present in `excluded_descendants`. Always include this in user-facing
- * queries so toggling exclusions takes effect everywhere instantly.
+ * SQL fragments that scope file queries to a workspace.
+ *
+ * - `WORKSPACE_SCOPE`  — keeps only files whose `parents` intersect the
+ *   workspace's scope subtree. For workspaces with `scope_mode = 'all'`,
+ *   this evaluates to TRUE (no constraint).
+ * - `WORKSPACE_NOT_EXCLUDED` — drops files in any folder the workspace has
+ *   excluded.
+ * - `WORKSPACE_FAVORITES_ONLY` — keeps only files favorited in the
+ *   workspace.
+ *
+ * All three accept the workspace id as a single positional `?` parameter.
+ * The query layer composes them.
  */
-const NOT_EXCLUDED = `NOT EXISTS (
+const WORKSPACE_SCOPE = `(
+  (SELECT scope_mode FROM workspaces WHERE id = ?) = 'all'
+  OR EXISTS (
+    SELECT 1
+    FROM json_each(files.parents) AS p
+    JOIN workspace_scope_descendants wsd
+      ON wsd.descendant_id = p.value
+     AND wsd.workspace_id = (SELECT id FROM workspaces WHERE id = ?)
+  )
+)`;
+
+const WORKSPACE_NOT_EXCLUDED = `NOT EXISTS (
   SELECT 1
   FROM json_each(files.parents) AS p
-  JOIN excluded_descendants ed ON ed.descendant_id = p.value
+  JOIN excluded_descendants ed
+    ON ed.descendant_id = p.value
+   AND ed.workspace_id = ?
+)`;
+
+const WORKSPACE_FAVORITES_ONLY = `EXISTS (
+  SELECT 1 FROM favorites
+   WHERE favorites.file_id = files.id
+     AND favorites.workspace_id = ?
 )`;
 
 export const filesRepo = {
-  /** Total visible files (after exclusion filter). */
-  count(): number {
+  /** Total visible files in the workspace (scope ∩ not-excluded ∩ optional favorites). */
+  count(workspaceId: string, opts: { favoritesOnly?: boolean } = {}): number {
+    const where: string[] = ["trashed = 0", WORKSPACE_SCOPE, WORKSPACE_NOT_EXCLUDED];
+    const params: unknown[] = [workspaceId, workspaceId, workspaceId];
+    if (opts.favoritesOnly) {
+      where.push(WORKSPACE_FAVORITES_ONLY);
+      params.push(workspaceId);
+    }
     return (
       db()
-        .prepare(`SELECT COUNT(*) AS c FROM files WHERE trashed = 0 AND ${NOT_EXCLUDED}`)
-        .get() as { c: number }
+        .prepare(`SELECT COUNT(*) AS c FROM files WHERE ${where.join(" AND ")}`)
+        .get(...params) as { c: number }
     ).c;
   },
 
-  /** Total rows (raw, ignoring exclusions) — used by the index health view. */
+  /** Total rows in the index (used by sync-status / health). */
   rawCount(): number {
     return (db().prepare("SELECT COUNT(*) AS c FROM files WHERE trashed = 0").get() as { c: number }).c;
   },
@@ -150,9 +187,13 @@ export const filesRepo = {
     const dir = opts.dir === "asc" ? "ASC" : "DESC";
     const cmp = opts.dir === "asc" ? ">" : "<";
 
-    const where: string[] = ["trashed = 0", NOT_EXCLUDED];
-    const params: unknown[] = [];
+    const where: string[] = ["trashed = 0", WORKSPACE_SCOPE, WORKSPACE_NOT_EXCLUDED];
+    const params: unknown[] = [opts.workspaceId, opts.workspaceId, opts.workspaceId];
 
+    if (opts.favoritesOnly) {
+      where.push(WORKSPACE_FAVORITES_ONLY);
+      params.push(opts.workspaceId);
+    }
     if (opts.kind) {
       where.push("kind = ?");
       params.push(opts.kind);
@@ -215,8 +256,8 @@ export const filesRepo = {
   },
 };
 
-/** Map a DB row to the public DTO. */
-export function rowToDto(row: FileRow): FileDTO {
+/** Map a DB row to the public DTO. `isFavorite` is opt-in (caller-supplied). */
+export function rowToDto(row: FileRow, opts: { isFavorite?: boolean } = {}): FileDTO {
   return {
     id: row.id,
     name: row.name,
@@ -229,6 +270,7 @@ export function rowToDto(row: FileRow): FileDTO {
     height: row.height,
     durationMs: row.duration_ms,
     parents: parseParents(row.parents),
+    isFavorite: opts.isFavorite ?? false,
     thumbUrl: `/api/thumb/${encodeURIComponent(row.id)}`,
     mediaUrl: `/api/media/${encodeURIComponent(row.id)}`,
     downloadUrl: `/api/download/${encodeURIComponent(row.id)}`,

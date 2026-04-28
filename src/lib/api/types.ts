@@ -21,7 +21,9 @@ export interface FileDTO {
   durationMs: number | null;
   /** Drive folder ids this file lives in (usually 1; can be many for shortcuts). */
   parents: string[];
-  /** App-relative thumb URL; append `?size=160|320|640|1280`. */
+  /** True if this file is favorited in the active workspace. */
+  isFavorite: boolean;
+  /** App-relative thumb URL; append `?size=64|160|320|640|1280`. */
   thumbUrl: string;
   /** App-relative range-aware media stream URL. */
   mediaUrl: string;
@@ -43,14 +45,36 @@ export interface GalleryFilters {
   sort: SortKey;
   dir: SortDirection;
   q?: string;
+  favoritesOnly?: boolean;
 }
 
 export interface AuthStatus {
   authenticated: boolean;
   email?: string;
-  scopeMode?: "all" | "folder" | "unset";
+  /** Whether the user has at least one workspace configured. */
+  hasWorkspace: boolean;
+}
+
+export interface WorkspaceDTO {
+  id: string;
+  name: string;
+  scopeMode: "all" | "folder";
   scopeFolderId?: string;
   scopeFolderName?: string;
+  /** Number of files in the index that match this workspace. */
+  fileCount: number;
+  /** Number of favorited files in this workspace. */
+  favoriteCount: number;
+  /** Number of folders excluded in this workspace. */
+  exclusionCount: number;
+  isActive: boolean;
+}
+
+export interface CacheStats {
+  totalEntries: number;
+  totalBytes: number;
+  perSize: Array<{ size: number; entries: number; bytes: number }>;
+  diskBytes: number;
 }
 
 export interface SyncStatus {

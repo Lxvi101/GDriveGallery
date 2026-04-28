@@ -1,12 +1,14 @@
 import type {
   ApiErrorBody,
   AuthStatus,
+  CacheStats,
   DriveFolderDTO,
   ExcludedFolderDTO,
   FileDTO,
   FilesPage,
   GalleryFilters,
   SyncStatus,
+  WorkspaceDTO,
 } from "@/lib/api/types";
 
 /**
@@ -103,6 +105,7 @@ export const api = {
         sort: params.sort,
         dir: params.dir,
         q: params.q,
+        favoritesOnly: params.favoritesOnly ? "true" : undefined,
       })}`,
       signal ? { signal } : {},
     ),
@@ -126,10 +129,43 @@ export const api = {
       signal ? { signal } : {},
     ),
 
-  setupScope: (
-    body: { mode: "all" } | { mode: "folder"; folderId: string },
-  ): Promise<{ ok: true; scope: { mode: "all" | "folder"; folderId?: string; folderName?: string } | null }> =>
-    request("/api/setup/scope", { method: "POST", body }),
+  // --- workspaces ---
+  listWorkspaces: (
+    signal?: AbortSignal,
+  ): Promise<{ items: WorkspaceDTO[]; activeId: string | null }> =>
+    request("/api/workspaces", signal ? { signal } : {}),
+
+  createWorkspace: (input: {
+    name: string;
+    scope: { mode: "all" } | { mode: "folder"; folderId: string; folderName?: string };
+    activate?: boolean;
+  }): Promise<WorkspaceDTO> => request("/api/workspaces", { method: "POST", body: input }),
+
+  patchWorkspace: (
+    id: string,
+    patch: { name?: string; scope?: { mode: "all" } | { mode: "folder"; folderId: string; folderName?: string } },
+  ): Promise<WorkspaceDTO> =>
+    request(`/api/workspaces/${encodeURIComponent(id)}`, { method: "PATCH", body: patch }),
+
+  deleteWorkspace: (id: string): Promise<{ ok: true }> =>
+    request(`/api/workspaces/${encodeURIComponent(id)}`, { method: "DELETE" }),
+
+  activateWorkspace: (id: string): Promise<WorkspaceDTO> =>
+    request(`/api/workspaces/${encodeURIComponent(id)}/activate`, { method: "POST" }),
+
+  // --- favorites ---
+  addFavorite: (fileId: string): Promise<{ ok: true; isFavorite: boolean }> =>
+    request(`/api/favorites/${encodeURIComponent(fileId)}`, { method: "POST" }),
+
+  removeFavorite: (fileId: string): Promise<{ ok: true; isFavorite: boolean }> =>
+    request(`/api/favorites/${encodeURIComponent(fileId)}`, { method: "DELETE" }),
+
+  // --- cache ---
+  cacheStats: (signal?: AbortSignal): Promise<CacheStats> =>
+    request("/api/cache/stats", signal ? { signal } : {}),
+
+  clearCache: (mode: "all" | "orphans"): Promise<{ ok: true; mode: string; entriesRemoved: number; bytesRemoved: number }> =>
+    request("/api/cache/clear", { method: "POST", body: { mode } }),
 
   // --- exclusions ---
   listExclusions: (signal?: AbortSignal): Promise<{ items: ExcludedFolderDTO[] }> =>

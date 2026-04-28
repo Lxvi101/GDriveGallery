@@ -14,6 +14,8 @@ import type { FileDTO, GalleryFilters } from "@/lib/api/types";
  */
 export function useInfiniteFiles(filters: GalleryFilters) {
   const query = useInfiniteQuery({
+    // Include favoritesOnly in the key so toggling forces a fresh page set
+    // instead of polluting an already-cached "all files" infinite list.
     queryKey: ["files", filters],
     queryFn: ({ pageParam, signal }) =>
       api.files(

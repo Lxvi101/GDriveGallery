@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { isAuthenticated } from "@/lib/auth/oauth-client";
-import { settingsRepo } from "@/lib/db/repositories/settings";
+import { workspacesRepo } from "@/lib/db/repositories/workspaces";
 import { Gallery } from "@/components/grid/Gallery";
 import { Lightbox } from "@/components/lightbox/Lightbox";
 
@@ -11,11 +11,10 @@ export const dynamic = "force-dynamic";
  * Main gallery page (Server Component).
  *
  * Bounce to /setup if the user hasn't connected Drive yet, or if they have
- * never picked a scope (no folder set + no "all").
+ * never created a workspace.
  *
  * The lightbox is rendered as a sibling that's always mounted but only
- * visible when `?id=<fileId>` is present. This avoids a parallel-route
- * complication while still giving us back-button-closes-overlay behavior.
+ * visible when `?id=<fileId>` is present.
  */
 export default async function GalleryPage({
   searchParams,
@@ -23,7 +22,7 @@ export default async function GalleryPage({
   searchParams: Promise<{ id?: string }>;
 }) {
   if (!isAuthenticated()) redirect("/setup");
-  if (!settingsRepo.getScope()) redirect("/setup?step=scope");
+  if (workspacesRepo.count() === 0) redirect("/setup?step=scope");
 
   const { id } = await searchParams;
 

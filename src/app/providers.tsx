@@ -6,6 +6,7 @@ import type { ReactNode } from "react";
 import { QueryProvider } from "@/components/providers/QueryProvider";
 import { SSEProvider } from "@/components/providers/SSEProvider";
 import { ThemeProvider } from "@/components/providers/ThemeProvider";
+import { ZoomProvider } from "@/components/providers/ZoomProvider";
 
 /**
  * Single client-component wrapper for the root layout.
@@ -18,7 +19,7 @@ export function AppProviders({ children }: { children: ReactNode }) {
     <ThemeProvider>
       <QueryProvider>
         <SSEProvider>
-          {children}
+          <ZoomProvider>{children}</ZoomProvider>
           <Toaster
             position="bottom-right"
             theme="dark"

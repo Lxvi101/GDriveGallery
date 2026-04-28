@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { useGalleryFilters } from "@/components/grid/Toolbar";
+import { useZoomContext } from "@/components/providers/ZoomProvider";
 import { useInfiniteFiles } from "@/lib/hooks/useInfiniteFiles";
 import { ApiError } from "@/lib/api/client";
 import { layoutTiles, pickTargetHeight, type LayoutChunk } from "@/components/grid/layout";
@@ -43,7 +44,11 @@ export function Gallery() {
     return () => ro.disconnect();
   }, []);
 
-  const targetHeight = pickTargetHeight(containerWidth);
+  const zoom = useZoomContext();
+  // The zoom hook gives us a *user-chosen* target row height in CSS px.
+  // We still soft-clamp by the viewport so phones never get desktop sizes.
+  const baseline = pickTargetHeight(containerWidth);
+  const targetHeight = Math.max(80, Math.min(zoom.targetHeight, baseline * 2));
 
   const {
     items,

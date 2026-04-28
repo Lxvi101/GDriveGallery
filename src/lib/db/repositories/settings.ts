@@ -1,12 +1,22 @@
 import { db } from "@/lib/db/sqlite";
 
+/**
+ * Lightweight key/value store for global settings that don't fit into a
+ * dedicated table. The big things — workspaces, exclusions, favorites —
+ * each have their own table.
+ */
+
 export type ScopeMode = "all" | "folder";
 
 const KEYS = {
+  // Legacy keys (pre-v4). Still readable so the v4 migration can hydrate
+  // them into the default workspace; new code should NOT read them.
   scopeMode: "scope_mode",
   scopeFolderId: "scope_folder_id",
   scopeFolderName: "scope_folder_name",
+  // Active values used by the runtime.
   ownerEmail: "owner_email",
+  activeWorkspaceId: "active_workspace_id",
 } as const;
 
 function get(key: string): string | null {
@@ -36,7 +46,18 @@ export interface ScopeConfig {
 }
 
 export const settingsRepo = {
-  getScope(): ScopeConfig | null {
+  getOwnerEmail: () => get(KEYS.ownerEmail),
+  setOwnerEmail: (email: string | null) => set(KEYS.ownerEmail, email),
+
+  /** The workspace currently shown in the gallery. */
+  getActiveWorkspaceId: () => get(KEYS.activeWorkspaceId),
+  setActiveWorkspaceId: (id: string | null) => set(KEYS.activeWorkspaceId, id),
+
+  /**
+   * Legacy global scope read for the v4 migration only. Returns whatever
+   * was stored in the pre-workspace settings, or null if none.
+   */
+  getLegacyScope(): ScopeConfig | null {
     const mode = get(KEYS.scopeMode);
     if (mode !== "all" && mode !== "folder") return null;
     if (mode === "all") return { mode: "all" };
@@ -45,16 +66,4 @@ export const settingsRepo = {
     const folderName = get(KEYS.scopeFolderName) ?? folderId;
     return { mode: "folder", folderId, folderName };
   },
-  setScope(scope: ScopeConfig): void {
-    set(KEYS.scopeMode, scope.mode);
-    set(KEYS.scopeFolderId, scope.folderId ?? null);
-    set(KEYS.scopeFolderName, scope.folderName ?? null);
-  },
-  clearScope(): void {
-    set(KEYS.scopeMode, null);
-    set(KEYS.scopeFolderId, null);
-    set(KEYS.scopeFolderName, null);
-  },
-  getOwnerEmail: () => get(KEYS.ownerEmail),
-  setOwnerEmail: (email: string | null) => set(KEYS.ownerEmail, email),
 };

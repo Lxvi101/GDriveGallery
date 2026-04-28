@@ -1,7 +1,7 @@
 import { env } from "@/lib/config/env";
 import { isAuthenticated } from "@/lib/auth/oauth-client";
-import { settingsRepo } from "@/lib/db/repositories/settings";
 import { syncStateRepo } from "@/lib/db/repositories/sync-state";
+import { workspacesRepo } from "@/lib/db/repositories/workspaces";
 import { logger } from "@/lib/log/logger";
 
 import { Mutex } from "./mutex";
@@ -39,7 +39,7 @@ export function ensureWorkerStarted(): void {
 
   const tick = async () => {
     try {
-      if (!isAuthenticated() || !settingsRepo.getScope()) {
+      if (!isAuthenticated() || workspacesRepo.count() === 0) {
         // Quietly idle until setup is complete.
         return;
       }
@@ -80,7 +80,7 @@ export function stopWorker(): void {
 /** Manual trigger entry. */
 export async function triggerSync(mode: "full" | "incremental"): Promise<{ upserts: number; deletes: number }> {
   if (!isAuthenticated()) throw new Error("Not authenticated");
-  if (!settingsRepo.getScope()) throw new Error("Sync scope is not configured");
+  if (workspacesRepo.count() === 0) throw new Error("No workspaces configured");
 
   return mutex.run(async () => {
     const ac = new AbortController();

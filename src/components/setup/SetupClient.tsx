@@ -30,6 +30,7 @@ export function SetupClient() {
   })();
   const [step, setStep] = useState<Step>(initialStep);
 
+  const [name, setName] = useState("My Library");
   const [scopeMode, setScopeMode] = useState<"all" | "folder">("all");
   const [selectedFolder, setSelectedFolder] = useState<{ id: string; name: string } | null>(null);
 
@@ -44,10 +45,22 @@ export function SetupClient() {
     if (auth.data?.authenticated && step === "auth") setStep("scope");
   }, [auth.data?.authenticated, step]);
 
+  // Setup creates a workspace via the canonical /api/workspaces endpoint.
+  // The first workspace is auto-activated; the sync worker picks it up
+  // and the indexing step polls /api/sync/status until lastFullSyncAt is set.
   const setupMutation = useMutation({
-    mutationFn: api.setupScope,
+    mutationFn: () =>
+      api.createWorkspace({
+        name: name.trim() || "My Library",
+        scope:
+          scopeMode === "all"
+            ? { mode: "all" }
+            : { mode: "folder", folderId: selectedFolder!.id, folderName: selectedFolder!.name },
+        activate: true,
+      }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["auth-status"] });
+      qc.invalidateQueries({ queryKey: ["workspaces"] });
       setStep("indexing");
     },
   });
@@ -96,12 +109,27 @@ export function SetupClient() {
 
       {step === "scope" && (
         <Card>
-          <h2 className="text-base font-medium">What should we index?</h2>
+          <h2 className="text-base font-medium">Create your first workspace</h2>
           <p className="mt-2 text-sm text-text-muted">
-            You can change this later by re-running setup.
+            A workspace is a saved scope. You can add more workspaces later — each one keeps its own
+            exclusions and favorites.
           </p>
 
-          <div className="mt-5 grid grid-cols-2 gap-2">
+          <div className="mt-5 flex flex-col gap-1.5">
+            <label htmlFor="ws-name" className="text-xs text-text-muted">
+              Workspace name
+            </label>
+            <input
+              id="ws-name"
+              type="text"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="My Library"
+              className="h-9 rounded-[var(--radius-md)] border border-border bg-surface-2 px-2.5 text-sm focus:border-accent focus:outline-none"
+            />
+          </div>
+
+          <div className="mt-4 grid grid-cols-2 gap-2">
             <ScopeOption
               selected={scopeMode === "all"}
               onClick={() => setScopeMode("all")}
@@ -125,16 +153,14 @@ export function SetupClient() {
           <div className="mt-6 flex items-center justify-end gap-3">
             {setupMutation.isPending && <Spinner className="text-text-faint" />}
             <Button
-              onClick={() => {
-                if (scopeMode === "all") {
-                  setupMutation.mutate({ mode: "all" });
-                } else if (selectedFolder) {
-                  setupMutation.mutate({ mode: "folder", folderId: selectedFolder.id });
-                }
-              }}
-              disabled={setupMutation.isPending || (scopeMode === "folder" && !selectedFolder)}
+              onClick={() => setupMutation.mutate()}
+              disabled={
+                setupMutation.isPending ||
+                name.trim().length === 0 ||
+                (scopeMode === "folder" && !selectedFolder)
+              }
             >
-              {scopeMode === "all" ? "Index whole Drive" : "Index this folder"}
+              Create workspace
             </Button>
           </div>
 

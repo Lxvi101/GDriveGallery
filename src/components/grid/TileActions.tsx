@@ -1,20 +1,51 @@
 "use client";
 
+import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useRef, useState } from "react";
 
 import { ExcludeParentPopover } from "@/components/grid/ExcludeParentPopover";
 import { IconButton } from "@/components/ui/IconButton";
-import type { FileDTO } from "@/lib/api/types";
+import { api } from "@/lib/api/client";
+import type { FileDTO, FilesPage } from "@/lib/api/types";
 
 interface Props {
   file: FileDTO;
   onOpen: () => void;
 }
 
-/** Hover overlay action cluster (download / hide-folder / open-in-Drive / lightbox). */
+/** Hover overlay action cluster (favorite / download / hide-folder / open-in-Drive / lightbox). */
 export function TileActions({ file, onOpen }: Props) {
   const hideFolderBtnRef = useRef<HTMLButtonElement | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
+
+  const qc = useQueryClient();
+  const toggleFavorite = useMutation({
+    mutationFn: () =>
+      file.isFavorite ? api.removeFavorite(file.id) : api.addFavorite(file.id),
+    onMutate: async () => {
+      // Optimistic: flip the flag in every cached page right away so the
+      // star feels instant. SSE invalidate will revalidate shortly after.
+      const next = !file.isFavorite;
+      qc.setQueriesData<InfiniteData<FilesPage> | undefined>({ queryKey: ["files"] }, (data) => {
+        if (!data) return data;
+        return {
+          ...data,
+          pages: data.pages.map((p) => ({
+            ...p,
+            items: p.items.map((it) => (it.id === file.id ? { ...it, isFavorite: next } : it)),
+          })),
+        };
+      });
+      return { next };
+    },
+    onError: () => {
+      // Best-effort revert
+      qc.invalidateQueries({ queryKey: ["files"] });
+    },
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ["workspaces"] });
+    },
+  });
 
   return (
     <>
@@ -24,6 +55,19 @@ export function TileActions({ file, onOpen }: Props) {
         data-popover-open={popoverOpen ? "" : undefined}
         className="pointer-events-auto absolute top-1.5 right-1.5 flex gap-0.5 rounded-[var(--radius-sm)] bg-black/55 p-0.5 opacity-0 backdrop-blur-sm transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100 data-[popover-open]:opacity-100"
       >
+        <button
+          type="button"
+          aria-label={file.isFavorite ? `Unfavorite ${file.name}` : `Favorite ${file.name}`}
+          aria-pressed={file.isFavorite}
+          title={file.isFavorite ? "Unfavorite" : "Favorite"}
+          onClick={(e) => {
+            e.stopPropagation();
+            toggleFavorite.mutate();
+          }}
+          className="inline-flex h-7 w-7 items-center justify-center rounded-[var(--radius-sm)] text-white/85 transition-colors hover:bg-white/10 hover:text-white"
+        >
+          <StarIcon filled={file.isFavorite} />
+        </button>
         <a
           href={file.downloadUrl}
           download={file.name}
@@ -73,6 +117,16 @@ export function TileActions({ file, onOpen }: Props) {
         </IconButton>
       </div>
 
+      {/* Always-visible favorite indicator when the tile is a favorite */}
+      {file.isFavorite && (
+        <span
+          className="pointer-events-none absolute top-1.5 left-1.5 inline-flex h-5 w-5 items-center justify-center rounded-full bg-black/55 text-amber-400 backdrop-blur-sm group-hover:opacity-0"
+          aria-hidden
+        >
+          <StarIcon filled />
+        </span>
+      )}
+
       {popoverOpen && (
         <ExcludeParentPopover
           parents={file.parents}
@@ -82,6 +136,25 @@ export function TileActions({ file, onOpen }: Props) {
         />
       )}
     </>
+  );
+}
+
+function StarIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg
+      width="14"
+      height="14"
+      viewBox="0 0 14 14"
+      fill={filled ? "currentColor" : "none"}
+      className={filled ? "text-amber-400" : ""}
+    >
+      <path
+        d="M7 1.2l1.85 3.75 4.15.6-3 2.92.7 4.13L7 10.7l-3.7 1.95.7-4.13-3-2.92 4.15-.6L7 1.2z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
   );
 }
 

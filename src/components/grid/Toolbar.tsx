@@ -1,15 +1,18 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
-import { parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
+import { parseAsBoolean, parseAsString, parseAsStringEnum, useQueryState } from "nuqs";
 import { useEffect, useMemo, useState } from "react";
 
 import { api } from "@/lib/api/client";
 import { useTheme } from "@/components/providers/ThemeProvider";
+import { useZoomContext } from "@/components/providers/ZoomProvider";
+import { WorkspaceSwitcher } from "@/components/workspace/WorkspaceSwitcher";
 import { useSidebar } from "@/components/sidebar/SidebarContext";
 import { Segmented } from "@/components/ui/Segmented";
 import { IconButton } from "@/components/ui/IconButton";
 import { Spinner } from "@/components/ui/Spinner";
+import { cn } from "@/lib/utils/cn";
 import { debounce } from "@/lib/utils/debounce";
 import type { GalleryFilters, MediaKind, SortDirection, SortKey } from "@/lib/api/types";
 
@@ -29,11 +32,13 @@ const SORT_OPTIONS: Array<{ value: `${SortKey}:${SortDirection}`; label: string 
   { value: "name:desc", label: "Name Z → A" },
 ];
 
+/** URL-driven filter state shared between the toolbar, sidebar and gallery. */
 export function useGalleryFilters(): {
   filters: GalleryFilters;
   setKind: (k: KindOpt) => void;
   setSort: (s: `${SortKey}:${SortDirection}`) => void;
   setQ: (q: string) => void;
+  setFavoritesOnly: (v: boolean) => void;
 } {
   const [kind, setKindState] = useQueryState(
     "kind",
@@ -44,30 +49,34 @@ export function useGalleryFilters(): {
     parseAsString.withDefault("modifiedTime:desc"),
   );
   const [q, setQState] = useQueryState("q", parseAsString.withDefault(""));
+  const [fav, setFavState] = useQueryState("fav", parseAsBoolean.withDefault(false));
 
   const filters = useMemo<GalleryFilters>(() => {
-    const [sortKey, dir] = (sort.split(":") as [SortKey, SortDirection]);
+    const [sortKey, dir] = sort.split(":") as [SortKey, SortDirection];
     return {
       ...(kind !== "all" ? { kind: kind as MediaKind } : {}),
       sort: sortKey,
       dir,
       ...(q.trim() ? { q: q.trim() } : {}),
+      ...(fav ? { favoritesOnly: true } : {}),
     };
-  }, [kind, sort, q]);
+  }, [kind, sort, q, fav]);
 
   return {
     filters,
     setKind: (k) => void setKindState(k),
     setSort: (s) => void setSortState(s),
     setQ: (s) => void setQState(s),
+    setFavoritesOnly: (v) => void setFavState(v),
   };
 }
 
 export function Toolbar({ totalKnown }: { totalKnown?: number }) {
-  const { filters, setKind, setSort, setQ } = useGalleryFilters();
+  const { filters, setKind, setSort, setQ, setFavoritesOnly } = useGalleryFilters();
   const [searchInput, setSearchInput] = useState<string>(filters.q ?? "");
   const { theme, toggle: toggleTheme } = useTheme();
   const sidebar = useSidebar();
+  const zoom = useZoomContext();
 
   const debouncedSetQ = useMemo(() => debounce((v: string) => setQ(v), 300), [setQ]);
 
@@ -89,7 +98,7 @@ export function Toolbar({ totalKnown }: { totalKnown?: number }) {
 
   return (
     <div className="sticky top-0 z-30 border-b border-border bg-bg/85 backdrop-blur-md">
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-2 px-3 py-2.5">
         <IconButton
           aria-label={sidebar.open ? "Hide sidebar" : "Show sidebar"}
           title={sidebar.open ? "Hide sidebar" : "Show sidebar"}
@@ -103,14 +112,20 @@ export function Toolbar({ totalKnown }: { totalKnown?: number }) {
           <span className="hidden sm:inline">Gallery</span>
         </div>
 
-        <div className="hidden items-center gap-3 sm:flex">
+        {/* Workspace switcher — owns its own dropdown + create dialog */}
+        <WorkspaceSwitcher />
+
+        <div className="hidden items-center gap-2 md:flex">
           <Segmented
             ariaLabel="Filter by media type"
             value={(filters.kind ?? "all") as KindOpt}
             onChange={(v) => setKind(v)}
             options={KIND_OPTIONS.map((o) => ({ value: o.value, label: o.label }))}
           />
-
+          <FavoritesToggle
+            active={filters.favoritesOnly === true}
+            onToggle={() => setFavoritesOnly(!(filters.favoritesOnly === true))}
+          />
           <SortSelect
             value={`${filters.sort}:${filters.dir}` as `${SortKey}:${SortDirection}`}
             onChange={setSort}
@@ -131,7 +146,8 @@ export function Toolbar({ totalKnown }: { totalKnown?: number }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-text-muted">
+        <div className="flex items-center gap-1.5 text-xs text-text-muted">
+          <ZoomControls />
           {sync.data && (
             <span className="hidden font-mono tabular-nums sm:inline">
               {totalKnown != null ? totalKnown.toLocaleString() : sync.data.totalFiles.toLocaleString()} files
@@ -140,7 +156,7 @@ export function Toolbar({ totalKnown }: { totalKnown?: number }) {
           {sync.data?.inFlight && <Spinner className="h-3 w-3 text-text-faint" />}
           {auth.data?.email && (
             <span
-              className="hidden max-w-[160px] truncate font-mono md:inline"
+              className="hidden max-w-[160px] truncate font-mono lg:inline"
               title={auth.data.email}
             >
               {auth.data.email}
@@ -151,6 +167,51 @@ export function Toolbar({ totalKnown }: { totalKnown?: number }) {
           </IconButton>
         </div>
       </div>
+    </div>
+  );
+}
+
+function FavoritesToggle({ active, onToggle }: { active: boolean; onToggle: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      aria-pressed={active}
+      aria-label="Show favorites only"
+      title="Show favorites only"
+      className={cn(
+        "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-xs transition-colors",
+        active
+          ? "border-accent bg-accent/15 text-accent"
+          : "border-border bg-surface text-text-muted hover:text-text",
+      )}
+    >
+      <StarIcon filled={active} />
+      <span className="hidden lg:inline">Favorites</span>
+    </button>
+  );
+}
+
+function ZoomControls() {
+  const zoom = useZoomContext();
+  return (
+    <div className="hidden items-center gap-0.5 md:flex">
+      <IconButton
+        aria-label="Zoom out"
+        title="Zoom out (⌘−)"
+        onClick={zoom.zoomOut}
+        disabled={!zoom.canZoomOut}
+      >
+        <ZoomOutIcon />
+      </IconButton>
+      <IconButton
+        aria-label="Zoom in"
+        title="Zoom in (⌘+)"
+        onClick={zoom.zoomIn}
+        disabled={!zoom.canZoomIn}
+      >
+        <ZoomInIcon />
+      </IconButton>
     </div>
   );
 }
@@ -239,6 +300,34 @@ function SidebarIcon({ open }: { open: boolean }) {
         strokeWidth="1.2"
         opacity={open ? 0.18 : 1}
       />
+    </svg>
+  );
+}
+function StarIcon({ filled }: { filled: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" fill={filled ? "currentColor" : "none"}>
+      <path
+        d="M7 1.2l1.85 3.75 4.15.6-3 2.92.7 4.13L7 10.7l-3.7 1.95.7-4.13-3-2.92 4.15-.6L7 1.2z"
+        stroke="currentColor"
+        strokeWidth="1.3"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
+function ZoomInIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M11 11l3.5 3.5M5 7h4M7 5v4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  );
+}
+function ZoomOutIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+      <circle cx="7" cy="7" r="5" stroke="currentColor" strokeWidth="1.5" />
+      <path d="M11 11l3.5 3.5M5 7h4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
     </svg>
   );
 }
