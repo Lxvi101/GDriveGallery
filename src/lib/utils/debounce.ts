@@ -1,0 +1,14 @@
+/** Plain debounce. Last call wins after `ms` of inactivity. */
+export function debounce<A extends unknown[]>(
+  fn: (...args: A) => void,
+  ms: number,
+): (...args: A) => void {
+  let t: ReturnType<typeof setTimeout> | null = null;
+  return (...args: A) => {
+    if (t) clearTimeout(t);
+    t = setTimeout(() => {
+      t = null;
+      fn(...args);
+    }, ms);
+  };
+}
