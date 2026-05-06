@@ -10,14 +10,10 @@ const config: NextConfig = {
     // We serve our own pre-optimized WebP thumbnails; let next/image trust them.
     unoptimized: true,
   },
-  async headers() {
-    return [
-      {
-        source: "/api/thumb/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-      },
-    ];
-  },
+  // NOTE: thumbnail Cache-Control is set per-response by the route handler
+  // (`/api/thumb/[fileId]`) — long-immutable for real thumbs, short-immutable
+  // for the "no preview" placeholder. Centralizing it here would override the
+  // route's per-case headers and trap stale entries in the browser cache.
 };
 
 export default config;

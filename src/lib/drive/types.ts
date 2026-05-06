@@ -12,8 +12,53 @@ export const CHANGES_LIST_FIELDS = `nextPageToken, newStartPageToken, changes(fi
 
 export const MEDIA_QUERY = "(mimeType contains 'image/' or mimeType contains 'video/')";
 
-export function classifyKind(mimeType: string | null | undefined): MediaKind | null {
+/**
+ * Code-file extensions that Drive sometimes mis-classifies as media.
+ *
+ * Most notably `.mts` (ES module TypeScript) is detected as `video/mp2t`
+ * (MPEG-TS — a real video container that shares the extension). For 99%
+ * of users with no AVCHD camcorder footage in Drive, every `.mts` they
+ * see is TypeScript source.
+ *
+ * Same for `.cts`. The other extensions are defensive: if Drive ever
+ * starts matching them against a media MIME type, we want them out.
+ *
+ * All comparisons are against the lowercased file name suffix.
+ */
+const CODE_FILE_EXTENSIONS = [
+  ".mts",
+  ".cts",
+  ".ts",
+  ".tsx",
+  ".mjs",
+  ".cjs",
+  ".js",
+  ".jsx",
+  ".vue",
+  ".svelte",
+] as const;
+
+function looksLikeCodeFile(name: string): boolean {
+  const lower = name.toLowerCase();
+  for (const ext of CODE_FILE_EXTENSIONS) {
+    if (lower.endsWith(ext)) return true;
+  }
+  return false;
+}
+
+/**
+ * Classify a Drive file's MIME type as one of our media kinds.
+ *
+ * If `name` is provided, files whose name has a known code-file extension
+ * are excluded — even when Drive's MIME-sniffing labelled them as media.
+ * (e.g. `index.mts` → MIME `video/mp2t` → would otherwise be a "video".)
+ */
+export function classifyKind(
+  mimeType: string | null | undefined,
+  name?: string | null,
+): MediaKind | null {
   if (!mimeType) return null;
+  if (name && looksLikeCodeFile(name)) return null;
   if (mimeType.startsWith("image/")) return "image";
   if (mimeType.startsWith("video/")) return "video";
   return null;
@@ -29,7 +74,7 @@ export function driveFileToUpsert(file: DriveFile): FileUpsert | null {
     // Caller should treat trashed as deletion; we still return a row so callers
     // that prefer to keep them can — see filesRepo.upsertMany / deleteMany.
   }
-  const kind = classifyKind(file.mimeType);
+  const kind = classifyKind(file.mimeType, file.name);
   if (!kind) return null;
 
   const img = file.imageMediaMetadata ?? null;

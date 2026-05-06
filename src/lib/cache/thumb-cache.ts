@@ -45,6 +45,16 @@ export const WARM_SIZE: ThumbSize = 320;
 /** The instant-paint preview size. */
 export const PREVIEW_SIZE: ThumbSize = 64;
 
+/**
+ * Sentinel content-type marking a `thumb_cache` row as "we tried to build
+ * this and it isn't possible" (e.g. video with no thumbnailLink). The row
+ * carries 0 bytes; nothing is written to disk. Future `getThumb` calls
+ * recognize the sentinel and throw `UnsupportedMediaError` immediately
+ * without re-attempting any Drive fetch — and the warmer's seed query
+ * counts the sentinel as "already cached" so it stops re-queueing them.
+ */
+export const UNSUPPORTED_CONTENT_TYPE = "none/unsupported";
+
 export function isThumbSize(n: number): n is ThumbSize {
   return (ALLOWED_SIZES as readonly number[]).includes(n);
 }
@@ -279,6 +289,17 @@ interface BuiltThumb {
 export async function getThumb(fileId: string, size: ThumbSize): Promise<ThumbResult> {
   const meta = await loadFileMeta(fileId);
   const cached = getCachedRow(fileId, size);
+
+  // Sentinel hit: we previously determined this file can't be thumbnailed.
+  // Throw fast — no Drive call, no sharp call, no log noise.
+  if (
+    cached &&
+    cached.content_type === UNSUPPORTED_CONTENT_TYPE &&
+    cached.modified_time === meta.modified_time
+  ) {
+    throw new UnsupportedMediaError(`No thumbnail available for ${fileId}@${size}`);
+  }
+
   const onDisk = fs.existsSync(thumbPath(fileId, size));
 
   if (cached && cached.modified_time === meta.modified_time && onDisk) {
@@ -349,7 +370,17 @@ export async function getThumb(fileId: string, size: ThumbSize): Promise<ThumbRe
     );
   }).catch((err) => {
     // If anything other than UnsupportedMediaError leaks out, wrap it cleanly.
-    if (err instanceof UnsupportedMediaError) throw err;
+    if (err instanceof UnsupportedMediaError) {
+      // Persist the sentinel so future requests for this (fileId, size, modifiedTime)
+      // short-circuit at the cache check above — no Drive round-trip, no log noise.
+      // The row carries 0 bytes; nothing is written to disk.
+      try {
+        indexCached(fileId, size, meta.modified_time, 0, UNSUPPORTED_CONTENT_TYPE);
+      } catch {
+        /* persisting the sentinel is best-effort */
+      }
+      throw err;
+    }
     throw new CacheError(`Failed to build thumbnail for ${fileId}@${size}`, err);
   });
 

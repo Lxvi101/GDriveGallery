@@ -23,17 +23,29 @@ export class AppError extends Error {
   readonly code: ErrorCode;
   readonly status: number;
   readonly meta: Readonly<Record<string, unknown>>;
+  /**
+   * If true, the route wrapper logs at `debug` level without a stack trace.
+   * Use for *expected* error states where a stack would be noise — e.g.
+   * 404s for known-missing files, 415s for files Drive can't thumbnail.
+   */
+  readonly silent: boolean;
 
   constructor(
     code: ErrorCode,
     message: string,
-    options: { status?: number; cause?: unknown; meta?: Record<string, unknown> } = {},
+    options: {
+      status?: number;
+      cause?: unknown;
+      meta?: Record<string, unknown>;
+      silent?: boolean;
+    } = {},
   ) {
     super(message, options.cause ? { cause: options.cause } : undefined);
     this.name = this.constructor.name;
     this.code = code;
     this.status = options.status ?? 500;
     this.meta = Object.freeze({ ...(options.meta ?? {}) });
+    this.silent = options.silent ?? false;
     if (Error.captureStackTrace) Error.captureStackTrace(this, this.constructor);
   }
 
@@ -101,10 +113,14 @@ export class CacheError extends AppError {
  * a video for which Drive didn't surface a thumbnailLink, or an exotic
  * raw-format file). Distinct from CacheError so the route can return 415
  * and clients can render a graceful "no preview" placeholder.
+ *
+ * Marked `silent: true` because this is an expected condition for many
+ * legitimate Drive items, not a bug — full stack traces in the log just
+ * make real errors harder to find.
  */
 export class UnsupportedMediaError extends AppError {
   constructor(message = "Cannot generate a thumbnail for this file") {
-    super("CACHE_ERROR", message, { status: 415 });
+    super("CACHE_ERROR", message, { status: 415, silent: true });
   }
 }
 

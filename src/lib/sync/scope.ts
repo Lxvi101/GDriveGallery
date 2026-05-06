@@ -26,23 +26,42 @@ export async function resolveAndCacheWorkspaceScopes(signal?: AbortSignal): Prom
   const union = new Set<string>();
 
   for (const ws of workspaces) {
+    const descendants = await resolveAndCacheOne(ws, signal);
     if (ws.scope_mode === "all") {
       allDrive = true;
-      // Even when all-drive, store an empty descendant set so the query
-      // layer's "is in scope" check can short-circuit cleanly.
-      workspacesRepo.setScopeDescendants(ws.id, []);
-      continue;
+    } else {
+      for (const d of descendants) union.add(d);
     }
-    if (!ws.scope_folder_id) {
-      workspacesRepo.setScopeDescendants(ws.id, []);
-      continue;
-    }
-    const descendants = await expandFolderSubtree(ws.scope_folder_id, signal);
-    workspacesRepo.setScopeDescendants(ws.id, descendants);
-    for (const d of descendants) union.add(d);
   }
 
   return { allDrive, folderIds: union };
+}
+
+/**
+ * Resolve and cache a single workspace's scope. Used by the create/edit
+ * routes so the new scope is immediately query-able BEFORE the SSE
+ * invalidate fires — otherwise the client refetches against an empty
+ * descendants table and sees a phantom-empty gallery.
+ *
+ * Returns the descendant set (empty for `all` / unset scopes).
+ */
+export async function resolveAndCacheOne(
+  ws: WorkspaceRow,
+  signal?: AbortSignal,
+): Promise<Set<string>> {
+  if (ws.scope_mode === "all") {
+    // Even when all-drive, store an empty descendant set so the query
+    // layer's "is in scope" check can short-circuit cleanly.
+    workspacesRepo.setScopeDescendants(ws.id, []);
+    return new Set();
+  }
+  if (!ws.scope_folder_id) {
+    workspacesRepo.setScopeDescendants(ws.id, []);
+    return new Set();
+  }
+  const descendants = await expandFolderSubtree(ws.scope_folder_id, signal);
+  workspacesRepo.setScopeDescendants(ws.id, descendants);
+  return descendants;
 }
 
 /** Smallest helper for callers that only need the cached set (e.g. changes feed). */

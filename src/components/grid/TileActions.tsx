@@ -11,12 +11,23 @@ import type { FileDTO, FilesPage } from "@/lib/api/types";
 interface Props {
   file: FileDTO;
   onOpen: () => void;
+  /** Tile width in CSS px — used to hide the cluster on tiles too small to host it. */
+  tileWidth: number;
 }
 
+/**
+ * Width threshold below which the action cluster is hidden. Five 28-px
+ * icons + gaps + padding total ~152 px; on narrower tiles the cluster used
+ * to overflow the tile boundary. The lightbox surfaces every action the
+ * cluster contains, so hiding it on small tiles is purely cosmetic.
+ */
+const ACTIONS_MIN_TILE_WIDTH = 200;
+
 /** Hover overlay action cluster (favorite / download / hide-folder / open-in-Drive / lightbox). */
-export function TileActions({ file, onOpen }: Props) {
+export function TileActions({ file, onOpen, tileWidth }: Props) {
   const hideFolderBtnRef = useRef<HTMLButtonElement | null>(null);
   const [popoverOpen, setPopoverOpen] = useState(false);
+  const showCluster = tileWidth >= ACTIONS_MIN_TILE_WIDTH;
 
   const qc = useQueryClient();
   const toggleFavorite = useMutation({
@@ -49,6 +60,7 @@ export function TileActions({ file, onOpen }: Props) {
 
   return (
     <>
+      {showCluster && (
       <div
         // While the popover is open, force the cluster to stay visible so the
         // user can see what they're acting on as the popover floats above.
@@ -116,6 +128,7 @@ export function TileActions({ file, onOpen }: Props) {
           <ExpandIcon />
         </IconButton>
       </div>
+      )}
 
       {/* Always-visible favorite indicator when the tile is a favorite */}
       {file.isFavorite && (
@@ -127,7 +140,7 @@ export function TileActions({ file, onOpen }: Props) {
         </span>
       )}
 
-      {popoverOpen && (
+      {popoverOpen && showCluster && (
         <ExcludeParentPopover
           parents={file.parents}
           fileName={file.name}

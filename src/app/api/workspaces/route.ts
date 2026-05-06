@@ -4,6 +4,7 @@ import { settingsRepo } from "@/lib/db/repositories/settings";
 import { workspacesRepo } from "@/lib/db/repositories/workspaces";
 import { workspaceToDto } from "@/lib/workspaces/dto";
 import { getFolderName } from "@/lib/drive/folders";
+import { resolveAndCacheOne } from "@/lib/sync/scope";
 import { triggerSync } from "@/lib/sync/worker";
 import { eventBus } from "@/lib/events/bus";
 import { jsonOk, withRoute } from "@/lib/api/withRoute";
@@ -72,7 +73,22 @@ export const POST = withRoute(async (req) => {
 
   if (data.activate) settingsRepo.setActiveWorkspaceId(created.id);
 
-  // Re-resolve scopes + index. Fire and forget; UI watches /api/sync/status.
+  // Synchronously BFS the new workspace's scope and cache its descendants
+  // BEFORE we invalidate. Otherwise the client refetches `/api/files`
+  // against an empty `workspace_scope_descendants` table and the gallery
+  // shows zero items even though files for this scope are already in the
+  // global index. ~100-500ms for typical folder trees.
+  try {
+    await resolveAndCacheOne(created);
+  } catch (err) {
+    logger()
+      .child({ component: "workspaces", workspaceId: created.id })
+      .warn({ err }, "could not pre-resolve scope; will be retried on next sync tick");
+  }
+
+  // Background full sync to pick up files that exist in this workspace's
+  // scope but not yet in the global index (e.g. brand-new folders no other
+  // workspace has covered).
   void triggerSync("full").catch((err) =>
     logger().child({ component: "workspaces" }).error({ err }, "post-create sync failed"),
   );

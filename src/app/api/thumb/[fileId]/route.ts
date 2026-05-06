@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server";
 
 import { ALLOWED_SIZES, getThumb, isThumbSize, makeEtag } from "@/lib/cache/thumb-cache";
-import { BadRequestError } from "@/lib/errors";
+import { noPreviewEtag, noPreviewSvg } from "@/lib/cache/placeholder";
+import { BadRequestError, UnsupportedMediaError } from "@/lib/errors";
 import { withRoute } from "@/lib/api/withRoute";
 
 export const runtime = "nodejs";
@@ -15,9 +16,16 @@ export const dynamic = "force-dynamic";
  * `image/jpeg`); the WebP fallback path is reserved for files we had to
  * resize ourselves via sharp. Content-Type is taken from the cache row.
  *
- * The response is keyed by the file's `modifiedTime`, so we can mark it
- * `immutable` for a year — bumping `modifiedTime` on the source naturally
- * cache-busts via the ETag.
+ * For files where we KNOW Drive can't generate a thumbnail (videos with
+ * no thumbnailLink, exotic raw formats), we return a stable SVG "no
+ * preview" placeholder marked `immutable` so the browser never re-requests
+ * it. The underlying `UnsupportedMediaError` is also persisted as a
+ * sentinel in the thumb cache, so subsequent requests short-circuit
+ * without touching Drive.
+ *
+ * The response is keyed by the file's `modifiedTime`, so we can mark
+ * successful thumbnails `immutable` for a year — bumping `modifiedTime`
+ * on the source naturally cache-busts via the ETag.
  */
 export const GET = withRoute<{ fileId: string }>(async (req, ctx) => {
   const { fileId } = await ctx.params;
@@ -30,15 +38,17 @@ export const GET = withRoute<{ fileId: string }>(async (req, ctx) => {
     );
   }
 
-  // Conditional GET fast path: if the client already has the right ETag
-  // we can answer 304 without touching disk.
   const ifNoneMatch = req.headers.get("if-none-match");
-  if (ifNoneMatch) {
-    // Without a full meta lookup we can't verify the etag here without cost;
-    // but the most-common case (warm cache) goes through getThumb fast.
-  }
 
-  const result = await getThumb(fileId, sizeRaw);
+  let result;
+  try {
+    result = await getThumb(fileId, sizeRaw);
+  } catch (err) {
+    if (err instanceof UnsupportedMediaError) {
+      return noPreviewResponse(sizeRaw, ifNoneMatch);
+    }
+    throw err;
+  }
 
   if (ifNoneMatch && ifNoneMatch === result.etag) {
     return new NextResponse(null, {
@@ -69,3 +79,25 @@ export const GET = withRoute<{ fileId: string }>(async (req, ctx) => {
     },
   });
 });
+
+function noPreviewResponse(size: number, ifNoneMatch: string | null): NextResponse {
+  const etag = noPreviewEtag(size);
+  if (ifNoneMatch === etag) {
+    return new NextResponse(null, {
+      status: 304,
+      headers: { ETag: etag, "Cache-Control": "public, max-age=86400, immutable" },
+    });
+  }
+  const svg = noPreviewSvg(size);
+  return new NextResponse(svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml; charset=utf-8",
+      // Cap at 24h so the user's "Clear cache" eventually re-evaluates
+      // (e.g. if Drive starts producing thumbnails for a transcoded video).
+      "Cache-Control": "public, max-age=86400, immutable",
+      ETag: etag,
+      "X-Cache": "NO-PREVIEW",
+    },
+  });
+}

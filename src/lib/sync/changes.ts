@@ -93,7 +93,7 @@ export async function runIncrementalSync(signal?: AbortSignal): Promise<{
       }
 
       // 3) Non-media changes (folders, docs, etc.) — skip
-      if (!classifyKind(file.mimeType)) continue;
+      if (!classifyKind(file.mimeType, file.name)) continue;
 
       // 4) Folder-scope filter
       if (scopeFolders) {

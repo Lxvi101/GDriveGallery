@@ -3,6 +3,7 @@
 import { memo, useState } from "react";
 
 import { TileActions } from "./TileActions";
+import { TileContextMenu } from "./TileContextMenu";
 import { VideoPreview } from "./VideoPreview";
 import { cn } from "@/lib/utils/cn";
 import { formatDuration } from "@/lib/utils/formatDuration";
@@ -37,6 +38,7 @@ export const MediaTile = memo(function MediaTile({
 }: MediaTileProps) {
   const [hover, setHover] = useState(false);
   const [imgLoaded, setImgLoaded] = useState(false);
+  const [menu, setMenu] = useState<{ x: number; y: number } | null>(null);
   const size = pickThumbSize(width);
   const thumbSrc = `${file.thumbUrl}?size=${size}`;
   const placeholder = placeholderColor(file.id);
@@ -56,6 +58,10 @@ export const MediaTile = memo(function MediaTile({
           e.preventDefault();
           onOpen(file.id);
         }
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        setMenu({ x: e.clientX, y: e.clientY });
       }}
       onPointerEnter={() => setHover(true)}
       onPointerLeave={() => setHover(false)}
@@ -126,7 +132,16 @@ export const MediaTile = memo(function MediaTile({
         </span>
       )}
 
-      <TileActions file={file} onOpen={() => onOpen(file.id)} />
+      <TileActions file={file} onOpen={() => onOpen(file.id)} tileWidth={width} />
+
+      {menu && (
+        <TileContextMenu
+          file={file}
+          position={menu}
+          onClose={() => setMenu(null)}
+          onOpen={() => onOpen(file.id)}
+        />
+      )}
     </div>
   );
 });

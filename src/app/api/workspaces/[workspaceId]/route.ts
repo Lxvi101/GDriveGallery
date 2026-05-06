@@ -4,6 +4,7 @@ import { settingsRepo } from "@/lib/db/repositories/settings";
 import { workspacesRepo } from "@/lib/db/repositories/workspaces";
 import { workspaceToDto } from "@/lib/workspaces/dto";
 import { getFolderName } from "@/lib/drive/folders";
+import { resolveAndCacheOne } from "@/lib/sync/scope";
 import { triggerSync } from "@/lib/sync/worker";
 import { eventBus } from "@/lib/events/bus";
 import { jsonOk, withRoute } from "@/lib/api/withRoute";
@@ -70,8 +71,18 @@ export const PATCH = withRoute<{ workspaceId: string }>(async (req, ctx) => {
 
   const updated = workspacesRepo.update(workspaceId, update);
 
-  // If scope changed, re-sync so the new scope's files are indexed.
   if (parsed.data.scope) {
+    // Synchronously refresh the descendant cache for THIS workspace before
+    // emitting invalidate, so the gallery doesn't briefly show 0 items
+    // against a stale scope. See POST /api/workspaces for context.
+    try {
+      await resolveAndCacheOne(updated);
+    } catch (err) {
+      logger()
+        .child({ component: "workspaces", workspaceId })
+        .warn({ err }, "could not pre-resolve scope after update");
+    }
+    // Background full sync for any new files outside the existing union.
     void triggerSync("full").catch((err) =>
       logger().child({ component: "workspaces" }).error({ err }, "post-update sync failed"),
     );
