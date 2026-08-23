@@ -63,7 +63,8 @@ export function ExcludeParentPopover({ parents, fileName, onClose, anchorRef }: 
   const ancestorQueries = useQueries({
     queries: parents.map((id) => ({
       queryKey: ["folder-ancestors", id, MAX_ANCESTORS],
-      queryFn: ({ signal }: { signal: AbortSignal }) => api.folderAncestors(id, MAX_ANCESTORS, signal),
+      queryFn: ({ signal }: { signal: AbortSignal }) =>
+        api.folderAncestors(id, MAX_ANCESTORS, signal),
       staleTime: 10 * 60_000,
       retry: 1,
     })),
@@ -106,25 +107,25 @@ export function ExcludeParentPopover({ parents, fileName, onClose, anchorRef }: 
 
   return (
     <Panel ref={popoverRef} anchorRef={anchorRef}>
-      <p className="border-b border-border px-3 py-2 text-[10px] font-semibold tracking-[0.08em] text-text-faint uppercase">
+      <p className="border-border text-text-faint border-b px-3 py-2 text-[10px] font-semibold tracking-[0.08em] uppercase">
         Hide containing folder
       </p>
       <div className="max-h-[320px] overflow-auto py-1">
         {parents.length === 0 && (
-          <p className="px-3 py-2 text-xs text-text-muted">
+          <p className="text-text-muted px-3 py-2 text-xs">
             This file isn't in a folder we can resolve.
           </p>
         )}
 
         {parents.length > 0 && isLoading && (
-          <div className="flex items-center gap-2 px-3 py-2 text-xs text-text-faint">
+          <div className="text-text-faint flex items-center gap-2 px-3 py-2 text-xs">
             <Spinner className="h-3 w-3" />
             Resolving folder hierarchy…
           </div>
         )}
 
         {allFailed && !isLoading && (
-          <p className="px-3 py-2 text-xs text-text-muted">
+          <p className="text-text-muted px-3 py-2 text-xs">
             Couldn't resolve the folder hierarchy.{" "}
             <button
               type="button"
@@ -142,16 +143,14 @@ export function ExcludeParentPopover({ parents, fileName, onClose, anchorRef }: 
             if (!q) return null;
 
             // If a single direct parent failed, render a fallback minimal row
-            const chain =
-              q.data?.chain ??
-              (q.isError ? [{ id: parentId, name: parentId }] : []);
+            const chain = q.data?.chain ?? (q.isError ? [{ id: parentId, name: parentId }] : []);
 
             if (chain.length === 0) return null;
 
             return (
-              <div key={parentId} className={cn(i > 0 && "mt-1 border-t border-border pt-1")}>
+              <div key={parentId} className={cn(i > 0 && "border-border mt-1 border-t pt-1")}>
                 {parents.length > 1 && (
-                  <p className="px-3 py-1 text-[10px] tracking-wide text-text-faint uppercase">
+                  <p className="text-text-faint px-3 py-1 text-[10px] tracking-wide uppercase">
                     Path {i + 1}
                   </p>
                 )}
@@ -177,10 +176,7 @@ export function ExcludeParentPopover({ parents, fileName, onClose, anchorRef }: 
                     >
                       {/* Tree connector */}
                       {depth > 0 && (
-                        <span
-                          aria-hidden
-                          className="-ml-3 flex-shrink-0 font-mono text-text-faint"
-                        >
+                        <span aria-hidden className="text-text-faint -ml-3 flex-shrink-0 font-mono">
                           ↳
                         </span>
                       )}
@@ -189,9 +185,9 @@ export function ExcludeParentPopover({ parents, fileName, onClose, anchorRef }: 
                         {folder.name}
                       </span>
                       {isPending ? (
-                        <Spinner className="h-3 w-3 text-text-faint" />
+                        <Spinner className="text-text-faint h-3 w-3" />
                       ) : (
-                        <span className="text-[10px] text-text-faint opacity-0 group-hover:opacity-100">
+                        <span className="text-text-faint text-[10px] opacity-0 group-hover:opacity-100">
                           Hide
                         </span>
                       )}
@@ -202,7 +198,7 @@ export function ExcludeParentPopover({ parents, fileName, onClose, anchorRef }: 
             );
           })}
       </div>
-      <p className="border-t border-border px-3 py-1.5 text-[10px] leading-snug text-text-faint">
+      <p className="border-border text-text-faint border-t px-3 py-1.5 text-[10px] leading-snug">
         Hides the folder and everything inside it. Files in your Drive are not modified.
       </p>
     </Panel>
@@ -265,7 +261,7 @@ const Panel = forwardRef<HTMLDivElement, PanelProps>(function Panel({ children, 
         else if (ref) (ref as React.MutableRefObject<HTMLDivElement | null>).current = node;
       }}
       role="menu"
-      className="fixed z-[60] w-72 rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-elevated)]"
+      className="border-border bg-surface fixed z-[60] w-72 rounded-[var(--radius-md)] border shadow-[var(--shadow-elevated)]"
       style={{ top: -9999, left: -9999 }}
       onClick={(e) => e.stopPropagation()}
     >

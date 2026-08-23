@@ -12,7 +12,7 @@ export function SkeletonGrid() {
           return (
             <div
               key={i}
-              className="animate-pulse rounded-[var(--radius-md)] bg-surface"
+              className="bg-surface animate-pulse rounded-[var(--radius-md)]"
               style={{ width: w, height: 220 }}
             />
           );

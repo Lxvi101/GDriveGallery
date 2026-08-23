@@ -93,7 +93,9 @@ export const api = {
   syncStatus: (signal?: AbortSignal): Promise<SyncStatus> =>
     request<SyncStatus>("/api/sync/status", signal ? { signal } : {}),
 
-  triggerSync: (mode: "full" | "incremental"): Promise<{ ok: true; upserts: number; deletes: number }> =>
+  triggerSync: (
+    mode: "full" | "incremental",
+  ): Promise<{ ok: true; upserts: number; deletes: number }> =>
     request("/api/sync/run", { method: "POST", body: { mode } }),
 
   files: (params: FetchFilesParams, signal?: AbortSignal): Promise<FilesPage> =>
@@ -113,7 +115,10 @@ export const api = {
   file: (id: string, signal?: AbortSignal): Promise<FileDTO> =>
     request<FileDTO>(`/api/files/${encodeURIComponent(id)}`, signal ? { signal } : {}),
 
-  folders: (parent: string, signal?: AbortSignal): Promise<{ parent: string; folders: DriveFolderDTO[] }> =>
+  folders: (
+    parent: string,
+    signal?: AbortSignal,
+  ): Promise<{ parent: string; folders: DriveFolderDTO[] }> =>
     request(`/api/drive/folders${buildQuery({ parent })}`, signal ? { signal } : {}),
 
   folder: (id: string, signal?: AbortSignal): Promise<{ id: string; name: string }> =>
@@ -143,7 +148,10 @@ export const api = {
 
   patchWorkspace: (
     id: string,
-    patch: { name?: string; scope?: { mode: "all" } | { mode: "folder"; folderId: string; folderName?: string } },
+    patch: {
+      name?: string;
+      scope?: { mode: "all" } | { mode: "folder"; folderId: string; folderName?: string };
+    },
   ): Promise<WorkspaceDTO> =>
     request(`/api/workspaces/${encodeURIComponent(id)}`, { method: "PATCH", body: patch }),
 
@@ -164,14 +172,19 @@ export const api = {
   cacheStats: (signal?: AbortSignal): Promise<CacheStats> =>
     request("/api/cache/stats", signal ? { signal } : {}),
 
-  clearCache: (mode: "all" | "orphans"): Promise<{ ok: true; mode: string; entriesRemoved: number; bytesRemoved: number }> =>
+  clearCache: (
+    mode: "all" | "orphans",
+  ): Promise<{ ok: true; mode: string; entriesRemoved: number; bytesRemoved: number }> =>
     request("/api/cache/clear", { method: "POST", body: { mode } }),
 
   // --- exclusions ---
   listExclusions: (signal?: AbortSignal): Promise<{ items: ExcludedFolderDTO[] }> =>
     request("/api/exclusions", signal ? { signal } : {}),
 
-  addExclusion: (folderId: string, folderName?: string): Promise<{ ok: true; hiddenFileCount: number }> =>
+  addExclusion: (
+    folderId: string,
+    folderName?: string,
+  ): Promise<{ ok: true; hiddenFileCount: number }> =>
     request("/api/exclusions", { method: "POST", body: { folderId, folderName } }),
 
   removeExclusion: (folderId: string): Promise<{ ok: true }> =>

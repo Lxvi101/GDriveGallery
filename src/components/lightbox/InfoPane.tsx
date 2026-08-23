@@ -12,8 +12,8 @@ export function InfoPane({ file }: { file: FileDTO }) {
   const [popoverOpen, setPopoverOpen] = useState(false);
 
   return (
-    <aside className="w-[260px] flex-shrink-0 border-l border-border bg-surface p-4 text-xs text-text-muted">
-      <h3 className="mb-3 break-words font-mono text-sm text-text">{file.name}</h3>
+    <aside className="border-border bg-surface text-text-muted w-[260px] flex-shrink-0 border-l p-4 text-xs">
+      <h3 className="text-text mb-3 font-mono text-sm break-words">{file.name}</h3>
       <Row k="Type" v={file.mimeType} />
       <Row k="Kind" v={file.kind} />
       <Row k="Size" v={formatBytes(file.size)} />
@@ -43,7 +43,7 @@ export function InfoPane({ file }: { file: FileDTO }) {
           ref={hideBtnRef}
           type="button"
           onClick={() => setPopoverOpen((v) => !v)}
-          className="self-start text-left text-danger underline-offset-2 hover:underline"
+          className="text-danger self-start text-left underline-offset-2 hover:underline"
           aria-haspopup="menu"
           aria-expanded={popoverOpen}
           disabled={file.parents.length === 0}
@@ -71,7 +71,7 @@ function Row({ k, v }: { k: string; v: string }) {
   return (
     <div className="mb-1.5 grid grid-cols-[80px_1fr] gap-2">
       <span className="text-text-faint">{k}</span>
-      <span className="break-words text-text">{v}</span>
+      <span className="text-text break-words">{v}</span>
     </div>
   );
 }

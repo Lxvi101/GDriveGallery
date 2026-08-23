@@ -14,12 +14,17 @@ export interface SegmentedProps<T extends string> {
   ariaLabel: string;
 }
 
-export function Segmented<T extends string>({ value, onChange, options, ariaLabel }: SegmentedProps<T>) {
+export function Segmented<T extends string>({
+  value,
+  onChange,
+  options,
+  ariaLabel,
+}: SegmentedProps<T>) {
   return (
     <div
       role="radiogroup"
       aria-label={ariaLabel}
-      className="inline-flex h-8 items-center rounded-[var(--radius-md)] border border-border bg-surface p-0.5"
+      className="border-border bg-surface inline-flex h-8 items-center rounded-[var(--radius-md)] border p-0.5"
     >
       {options.map((opt) => {
         const selected = opt.value === value;

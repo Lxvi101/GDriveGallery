@@ -175,10 +175,7 @@ async function loop(signal: AbortSignal): Promise<void> {
                 failed.add(id);
                 return;
               }
-              log().debug(
-                { fileId: id, size, err: (err as Error).message },
-                "warm failed",
-              );
+              log().debug({ fileId: id, size, err: (err as Error).message }, "warm failed");
               if (failed.has(id)) return;
               failed.add(id);
             }

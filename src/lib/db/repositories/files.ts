@@ -126,7 +126,9 @@ export const filesRepo = {
 
   /** Total rows in the index (used by sync-status / health). */
   rawCount(): number {
-    return (db().prepare("SELECT COUNT(*) AS c FROM files WHERE trashed = 0").get() as { c: number }).c;
+    return (
+      db().prepare("SELECT COUNT(*) AS c FROM files WHERE trashed = 0").get() as { c: number }
+    ).c;
   },
 
   byId(id: string): FileRow | undefined {
@@ -173,7 +175,9 @@ export const filesRepo = {
   deleteMany(ids: string[]): void {
     if (ids.length === 0) return;
     const placeholders = ids.map(() => "?").join(",");
-    db().prepare(`DELETE FROM files WHERE id IN (${placeholders})`).run(...ids);
+    db()
+      .prepare(`DELETE FROM files WHERE id IN (${placeholders})`)
+      .run(...ids);
   },
 
   /**

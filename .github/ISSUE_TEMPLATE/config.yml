@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
   - name: 🛡️ Security vulnerability
-    url: https://github.com/USERNAME/gdrive-gallery/blob/main/SECURITY.md
+    url: https://github.com/Lxvi101/gdrive-gallery/security/advisories/new
     about: Please report security issues privately — do NOT file a public issue.
   - name: 💬 Question / discussion
-    url: https://github.com/USERNAME/gdrive-gallery/discussions
+    url: https://github.com/Lxvi101/gdrive-gallery/discussions
     about: For open-ended questions, design discussions, or "is this a bug?".

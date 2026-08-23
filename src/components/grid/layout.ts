@@ -98,8 +98,7 @@ export function layoutTiles(items: FileDTO[], opts: LayoutOptions): LayoutResult
   for (const item of items) {
     buffer.push(item);
     bufferAspectSum += aspectOf(item);
-    const projectedHeight =
-      (containerWidth - gap * (buffer.length - 1)) / bufferAspectSum;
+    const projectedHeight = (containerWidth - gap * (buffer.length - 1)) / bufferAspectSum;
     if (projectedHeight <= targetHeight) {
       flush(false);
     }

@@ -34,9 +34,9 @@ export interface WorkspaceUpdate {
 }
 
 function nextSortOrder(): number {
-  const row = db().prepare("SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM workspaces").get() as
-    | { next: number }
-    | undefined;
+  const row = db()
+    .prepare("SELECT COALESCE(MAX(sort_order), 0) + 1 AS next FROM workspaces")
+    .get() as { next: number } | undefined;
   return row?.next ?? 1;
 }
 
@@ -61,7 +61,7 @@ export const workspacesRepo = {
     const id = nanoid(12);
     const sortOrder = nextSortOrder();
     const folderId = input.scope.mode === "folder" ? input.scope.folderId : null;
-    const folderName = input.scope.mode === "folder" ? input.scope.folderName ?? folderId : null;
+    const folderName = input.scope.mode === "folder" ? (input.scope.folderName ?? folderId) : null;
     db()
       .prepare(
         `INSERT INTO workspaces (id, name, scope_mode, scope_folder_id, scope_folder_name, sort_order, created_at)

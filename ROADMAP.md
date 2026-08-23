@@ -11,6 +11,7 @@ first so we can discuss approach.
 ## Near-term
 
 ### Bugs / polish
+
 - [ ] **Restore focus to the previously-active tile after closing the
       lightbox** ✨ — the lightbox already saves the previously-focused
       element; we just don't return focus to it on close in all paths.
@@ -23,6 +24,7 @@ first so we can discuss approach.
       is not yet wired
 
 ### UX
+
 - [ ] **Drag-to-multi-select** tiles for bulk favorite / bulk add to
       exclusion (right-click → "Hide containing folder for all selected")
       🔴 needs interaction design
@@ -34,6 +36,7 @@ first so we can discuss approach.
       focus, Enter to open lightbox 🟢
 
 ### Performance
+
 - [ ] **Pre-warm thumbs only for the active workspace's scope** to avoid
       generating thumbs no current workspace will ever show ⚙️
 - [ ] **Configurable warmer concurrency** via env (`THUMB_WARMER_CONCURRENCY`)
@@ -41,6 +44,7 @@ first so we can discuss approach.
       page 🔴 needs measurement first
 
 ### Backend / DX
+
 - [ ] **`bun test` setup** with at least repository-layer tests 🟢
 - [ ] **Biome** for lint + format (replace Prettier alone)
 - [ ] **Migration `down` scripts** so schema rollbacks are possible in dev
@@ -52,6 +56,7 @@ first so we can discuss approach.
 ## Medium-term
 
 ### Features
+
 - [ ] **Albums** (manual collections within a workspace) ✨ 🔴
 - [ ] **Tags** with auto-suggest from filename / EXIF
 - [ ] **Slideshow mode** with timer + ken-burns effect
@@ -63,11 +68,13 @@ first so we can discuss approach.
       account per workspace)
 
 ### Integrations
+
 - [ ] **Apple Photos / iCloud import** as an alternative source backend
 - [ ] **Local-folder backend** so non-Google users can use this on a NAS
 - [ ] **OneDrive backend** with the same workspace abstractions
 
 ### Production
+
 - [ ] **Multi-user mode** with per-user workspaces — needs proper auth
       layer 🔴
 - [ ] **Postgres adapter** for shared deployments (currently SQLite only)

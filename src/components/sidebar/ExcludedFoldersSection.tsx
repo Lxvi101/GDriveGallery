@@ -46,19 +46,19 @@ export function ExcludedFoldersSection({ onAddRequest }: Props) {
         <button
           type="button"
           onClick={onAddRequest}
-          className="inline-flex h-6 items-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-xs text-text-muted hover:bg-surface-2 hover:text-text"
+          className="text-text-muted hover:bg-surface-2 hover:text-text inline-flex h-6 items-center gap-1 rounded-[var(--radius-sm)] px-1.5 text-xs"
         >
           <PlusIcon /> Add
         </button>
       }
     >
       {isLoading && (
-        <div className="flex items-center gap-2 px-3 py-2 text-xs text-text-faint">
+        <div className="text-text-faint flex items-center gap-2 px-3 py-2 text-xs">
           <Spinner className="h-3 w-3" /> Loading…
         </div>
       )}
       {!isLoading && items.length === 0 && (
-        <p className="px-3 py-2 text-xs leading-relaxed text-text-faint">
+        <p className="text-text-faint px-3 py-2 text-xs leading-relaxed">
           Nothing excluded in this workspace yet. Folders you exclude here are hidden from the
           gallery and its file count.
         </p>
@@ -67,14 +67,14 @@ export function ExcludedFoldersSection({ onAddRequest }: Props) {
         <ul className="flex flex-col gap-0.5 px-1">
           {items.map((item) => (
             <li key={item.id}>
-              <div className="group flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-sm text-text hover:bg-surface-2">
+              <div className="group text-text hover:bg-surface-2 flex items-center gap-1.5 rounded-[var(--radius-sm)] px-2 py-1.5 text-sm">
                 <FolderGlyph />
                 <div className="flex min-w-0 flex-1 flex-col">
                   <span className="truncate" title={item.name}>
                     {item.name}
                   </span>
                   {item.hiddenFileCount > 0 && (
-                    <span className="font-mono text-[10px] tabular-nums text-text-faint">
+                    <span className="text-text-faint font-mono text-[10px] tabular-nums">
                       {item.hiddenFileCount.toLocaleString()} hidden
                     </span>
                   )}
@@ -85,7 +85,7 @@ export function ExcludedFoldersSection({ onAddRequest }: Props) {
                   title="Remove"
                   onClick={() => remove.mutate(item.id)}
                   disabled={remove.isPending}
-                  className="opacity-0 transition-opacity duration-150 hover:text-danger group-hover:opacity-100"
+                  className="hover:text-danger opacity-0 transition-opacity duration-150 group-hover:opacity-100"
                 >
                   <TrashIcon />
                 </button>
@@ -100,7 +100,7 @@ export function ExcludedFoldersSection({ onAddRequest }: Props) {
 
 function FolderGlyph() {
   return (
-    <svg width="13" height="13" viewBox="0 0 14 14" className="flex-shrink-0 text-text-faint">
+    <svg width="13" height="13" viewBox="0 0 14 14" className="text-text-faint flex-shrink-0">
       <path
         d="M1.5 3.5a1 1 0 0 1 1-1h2.6a1 1 0 0 1 .8.4l.5.7a1 1 0 0 0 .8.4h4.3a1 1 0 0 1 1 1V11a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1V3.5z"
         fill="none"

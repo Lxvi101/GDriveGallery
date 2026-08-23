@@ -3,6 +3,7 @@ import type { NextConfig } from "next";
 const config: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  outputFileTracingRoot: process.cwd(),
   // Native modules + sharp need to stay external in the server bundle so the
   // bundler doesn't try to resolve their addons through Webpack.
   serverExternalPackages: ["better-sqlite3", "sharp", "pino", "pino-roll"],

@@ -13,15 +13,10 @@
  * available).
  */
 export async function register(): Promise<void> {
-  if (process.env.NEXT_RUNTIME !== "nodejs") return;
-
-  // Lazy-import server-only modules so the Edge bundle doesn't try to
-  // resolve `better-sqlite3` / `sharp`.
-  const [{ ensureWorkerStarted }, { ensureWarmerStarted }] = await Promise.all([
-    import("@/lib/sync/worker"),
-    import("@/lib/cache/thumb-warmer"),
-  ]);
-
-  ensureWorkerStarted();
-  ensureWarmerStarted();
+  if (process.env.NEXT_RUNTIME === "nodejs") {
+    // Keep the entire Node-only import graph behind one runtime-specific module
+    // so Proxy's Edge bundle never traverses native or Node.js dependencies.
+    const { registerNodeRuntime } = await import("./instrumentation.node");
+    registerNodeRuntime();
+  }
 }

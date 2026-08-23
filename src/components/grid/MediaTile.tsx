@@ -70,7 +70,7 @@ export const MediaTile = memo(function MediaTile({
       aria-label={`Open ${file.name}`}
       className={cn(
         "group relative block w-full cursor-pointer overflow-hidden rounded-[var(--radius-md)]",
-        "bg-surface ring-0 ring-accent transition-all duration-200 ease-out",
+        "bg-surface ring-accent ring-0 transition-all duration-200 ease-out",
         "motion-safe:hover:scale-[1.015] motion-safe:focus-visible:scale-[1.015]",
         "hover:shadow-[var(--shadow-elevated)] focus-visible:ring-2",
       )}
@@ -123,7 +123,7 @@ export const MediaTile = memo(function MediaTile({
       )}
 
       {/* Subtle bottom gradient for legibility of badge / actions */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100" />
+      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent opacity-0 transition-opacity duration-150 group-focus-within:opacity-100 group-hover:opacity-100" />
 
       {file.kind === "video" && (
         <span className="pointer-events-none absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded-[var(--radius-sm)] bg-black/65 px-1.5 py-0.5 font-mono text-[10px] tracking-tight text-white/95 backdrop-blur-sm">

@@ -84,7 +84,7 @@ export function SetupClient() {
     <div className="mx-auto flex min-h-dvh max-w-xl flex-col items-stretch justify-center gap-8 px-6 py-12">
       <header className="text-center">
         <h1 className="text-2xl font-semibold tracking-tight">Set up GDrive Gallery</h1>
-        <p className="mt-2 text-sm text-text-muted">
+        <p className="text-text-muted mt-2 text-sm">
           Connect your Google Drive and pick what to index. Takes about a minute.
         </p>
       </header>
@@ -94,9 +94,9 @@ export function SetupClient() {
       {step === "auth" && (
         <Card>
           <h2 className="text-base font-medium">Connect Google</h2>
-          <p className="mt-2 text-sm text-text-muted">
-            Read-only access to your Drive. We never write or delete anything; everything we cache stays
-            on this machine.
+          <p className="text-text-muted mt-2 text-sm">
+            Read-only access to your Drive. We never write or delete anything; everything we cache
+            stays on this machine.
           </p>
           <div className="mt-5 flex items-center gap-3">
             <a href="/api/auth/google/start">
@@ -110,13 +110,13 @@ export function SetupClient() {
       {step === "scope" && (
         <Card>
           <h2 className="text-base font-medium">Create your first workspace</h2>
-          <p className="mt-2 text-sm text-text-muted">
+          <p className="text-text-muted mt-2 text-sm">
             A workspace is a saved scope. You can add more workspaces later — each one keeps its own
             exclusions and favorites.
           </p>
 
           <div className="mt-5 flex flex-col gap-1.5">
-            <label htmlFor="ws-name" className="text-xs text-text-muted">
+            <label htmlFor="ws-name" className="text-text-muted text-xs">
               Workspace name
             </label>
             <input
@@ -125,7 +125,7 @@ export function SetupClient() {
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="My Library"
-              className="h-9 rounded-[var(--radius-md)] border border-border bg-surface-2 px-2.5 text-sm focus:border-accent focus:outline-none"
+              className="border-border bg-surface-2 focus:border-accent h-9 rounded-[var(--radius-md)] border px-2.5 text-sm focus:outline-none"
             />
           </div>
 
@@ -165,9 +165,7 @@ export function SetupClient() {
           </div>
 
           {setupMutation.error && (
-            <p className="mt-3 text-sm text-danger">
-              {(setupMutation.error as Error).message}
-            </p>
+            <p className="text-danger mt-3 text-sm">{(setupMutation.error as Error).message}</p>
           )}
         </Card>
       )}
@@ -175,20 +173,23 @@ export function SetupClient() {
       {step === "indexing" && (
         <Card>
           <h2 className="text-base font-medium">Indexing your Drive…</h2>
-          <p className="mt-2 text-sm text-text-muted">
-            We're scanning every image and video. New uploads will appear in real time once setup completes.
+          <p className="text-text-muted mt-2 text-sm">
+            We're scanning every image and video. New uploads will appear in real time once setup
+            completes.
           </p>
           <div className="mt-6 flex items-baseline gap-3">
             <span className="font-mono text-4xl tabular-nums">{sync.data?.totalFiles ?? 0}</span>
-            <span className="text-sm text-text-muted">files indexed</span>
+            <span className="text-text-muted text-sm">files indexed</span>
           </div>
           {sync.data?.lastError && (
-            <p className="mt-3 text-sm text-danger">{sync.data.lastError}</p>
+            <p className="text-danger mt-3 text-sm">{sync.data.lastError}</p>
           )}
-          <div className="mt-6 flex items-center gap-3 text-xs text-text-faint">
+          <div className="text-text-faint mt-6 flex items-center gap-3 text-xs">
             {sync.data?.inFlight && <Spinner className="h-3 w-3" />}
             <span>
-              {sync.data?.lastFullSyncAt ? "Done. Opening gallery…" : "This usually takes 10-60 seconds."}
+              {sync.data?.lastFullSyncAt
+                ? "Done. Opening gallery…"
+                : "This usually takes 10-60 seconds."}
             </span>
           </div>
         </Card>
@@ -199,7 +200,7 @@ export function SetupClient() {
 
 function Card({ children }: { children: React.ReactNode }) {
   return (
-    <div className="rounded-[var(--radius-lg)] border border-border bg-surface p-6 shadow-[var(--shadow-elevated)]">
+    <div className="border-border bg-surface rounded-[var(--radius-lg)] border p-6 shadow-[var(--shadow-elevated)]">
       {children}
     </div>
   );
@@ -213,7 +214,7 @@ function Steps({ current }: { current: Step }) {
   ];
   const currentIdx = items.findIndex((i) => i.key === current);
   return (
-    <ol className="mx-auto flex items-center gap-2 text-xs text-text-muted">
+    <ol className="text-text-muted mx-auto flex items-center gap-2 text-xs">
       {items.map((it, i) => (
         <li key={it.key} className="flex items-center gap-2">
           <span
@@ -227,7 +228,7 @@ function Steps({ current }: { current: Step }) {
             {i + 1}
           </span>
           <span className={cn(i === currentIdx && "text-text")}>{it.label}</span>
-          {i < items.length - 1 && <span className="px-1 text-text-faint">→</span>}
+          {i < items.length - 1 && <span className="text-text-faint px-1">→</span>}
         </li>
       ))}
     </ol>
@@ -254,8 +255,8 @@ function ScopeOption({
         selected ? "border-accent bg-surface-2" : "border-border hover:bg-surface-2",
       )}
     >
-      <span className="text-sm font-medium text-text">{title}</span>
-      <span className="text-xs text-text-muted">{description}</span>
+      <span className="text-text text-sm font-medium">{title}</span>
+      <span className="text-text-muted text-xs">{description}</span>
     </button>
   );
 }

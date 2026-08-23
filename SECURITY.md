@@ -3,11 +3,9 @@
 ## Reporting a Vulnerability
 
 If you discover a security vulnerability in GDrive Gallery, **please do not
-file a public GitHub issue**. Instead, email the maintainers privately so
-the issue can be triaged and patched before disclosure:
-
-> _Replace with the project maintainer's contact email or a GitHub Security
-> Advisory link once published._
+file a public GitHub issue**. Instead, use GitHub's
+[private vulnerability reporting](https://github.com/Lxvi101/gdrive-gallery/security/advisories/new)
+so the issue can be triaged and patched before disclosure.
 
 We aim to acknowledge reports within **72 hours** and ship a fix or
 mitigation within **14 days** for high-severity issues.
@@ -42,17 +40,18 @@ What we explicitly do NOT defend against:
   (we set file mode `0600` on credential files but the OS-level threat
   is out of scope).
 - Browser extensions on the same origin.
-- A user choosing to deploy this to a public URL without adding their
-  own auth layer in front.
+- A user choosing to deploy this to a public URL without enabling
+  `APP_PASSWORD` or adding a stronger auth layer in front.
 
 ## Hardening Guidelines
 
 If you deploy GDrive Gallery beyond `localhost`:
 
 1. **Always run behind HTTPS** with a valid certificate.
-2. **Add an auth layer** (reverse proxy with basic auth, OAuth proxy,
-   tailnet, etc.) — the app itself has no per-request authn beyond the
-   stored Google credentials.
+2. **Enable an auth layer.** For a single-user deployment, set a long random
+   `APP_PASSWORD` to enable the built-in HTTP Basic Auth gate. For stronger
+   access control, use an OAuth proxy, authenticated reverse proxy, or private
+   tailnet instead.
 3. **Restrict outbound traffic** to `*.googleapis.com` and
    `*.googleusercontent.com` if your environment supports egress filtering.
 4. **Set `NODE_ENV=production`** so the rotating file logger is used

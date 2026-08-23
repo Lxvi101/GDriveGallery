@@ -21,6 +21,9 @@ const Schema = z.object({
     .default("http://localhost:3000")
     .transform((v) => v.replace(/\/$/, "")),
   CACHE_DIR: z.string().optional().default(""),
+  // Optional deployment password lock (HTTP Basic Auth via middleware).
+  // Leave unset to disable. When set, must be at least 8 chars.
+  APP_PASSWORD: z.string().min(8).optional(),
   SYNC_INTERVAL_MS: z.coerce.number().int().min(2_000).default(10_000),
   PORT: z.coerce.number().int().min(1).max(65_535).default(3000),
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
@@ -32,7 +35,9 @@ export type Env = z.infer<typeof Schema>;
 function parseEnv(): Env {
   const result = Schema.safeParse(process.env);
   if (!result.success) {
-    const issues = result.error.issues.map((i) => `  • ${i.path.join(".")}: ${i.message}`).join("\n");
+    const issues = result.error.issues
+      .map((i) => `  • ${i.path.join(".")}: ${i.message}`)
+      .join("\n");
     // eslint-disable-next-line no-console
     console.error(`\nEnvironment configuration is invalid:\n${issues}\n`);
     throw new Error("Invalid environment configuration");

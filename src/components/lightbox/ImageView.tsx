@@ -17,7 +17,9 @@ export function ImageView({ file }: { file: FileDTO }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const [scale, setScale] = useState(1);
   const [offset, setOffset] = useState({ x: 0, y: 0 });
-  const drag = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(null);
+  const drag = useRef<{ startX: number; startY: number; baseX: number; baseY: number } | null>(
+    null,
+  );
 
   useEffect(() => {
     setScale(1);
@@ -86,7 +88,7 @@ export function ImageView({ file }: { file: FileDTO }) {
         src={`${file.thumbUrl}?size=1280`}
         alt={file.name}
         draggable={false}
-        className="max-h-full max-w-full select-none object-contain transition-[transform] duration-150 ease-out will-change-transform"
+        className="max-h-full max-w-full object-contain transition-[transform] duration-150 ease-out will-change-transform select-none"
         style={{
           transform: `translate(${offset.x}px, ${offset.y}px) scale(${scale})`,
           transformOrigin: "center",

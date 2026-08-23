@@ -55,14 +55,14 @@ export function WorkspaceSwitcher() {
         aria-haspopup="menu"
         aria-expanded={open}
         className={cn(
-          "inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border border-border bg-surface px-2.5 text-xs font-medium",
+          "border-border bg-surface inline-flex h-8 items-center gap-1.5 rounded-[var(--radius-md)] border px-2.5 text-xs font-medium",
           "text-text hover:bg-surface-2",
           "max-w-[180px]",
         )}
         title={active ? `Workspace: ${active.name}` : "Workspaces"}
       >
         <WorkspaceGlyph />
-        <span className="truncate">{isLoading ? "—" : active?.name ?? "Workspace"}</span>
+        <span className="truncate">{isLoading ? "—" : (active?.name ?? "Workspace")}</span>
         <ChevronDown />
       </button>
 
@@ -71,7 +71,9 @@ export function WorkspaceSwitcher() {
           anchorRef={buttonRef}
           items={data?.items ?? []}
           onSelect={(id) => activate.mutate(id)}
-          activatingId={activate.isPending ? (activate.variables as string | undefined) ?? null : null}
+          activatingId={
+            activate.isPending ? ((activate.variables as string | undefined) ?? null) : null
+          }
           onClose={() => setOpen(false)}
           onCreateNew={() => {
             setOpen(false);
@@ -94,7 +96,14 @@ interface PanelProps {
   onCreateNew: () => void;
 }
 
-function SwitcherPanel({ anchorRef, items, onSelect, activatingId, onClose, onCreateNew }: PanelProps) {
+function SwitcherPanel({
+  anchorRef,
+  items,
+  onSelect,
+  activatingId,
+  onClose,
+  onCreateNew,
+}: PanelProps) {
   const ref = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -150,14 +159,14 @@ function SwitcherPanel({ anchorRef, items, onSelect, activatingId, onClose, onCr
       ref={ref}
       role="menu"
       style={{ top: -9999, left: -9999 }}
-      className="fixed z-[60] w-72 rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-elevated)]"
+      className="border-border bg-surface fixed z-[60] w-72 rounded-[var(--radius-md)] border shadow-[var(--shadow-elevated)]"
     >
-      <p className="border-b border-border px-3 py-2 text-[10px] font-semibold tracking-[0.08em] text-text-faint uppercase">
+      <p className="border-border text-text-faint border-b px-3 py-2 text-[10px] font-semibold tracking-[0.08em] uppercase">
         Workspaces
       </p>
       <ul className="max-h-[320px] overflow-auto py-1">
         {items.length === 0 && (
-          <li className="px-3 py-2 text-xs text-text-muted">No workspaces yet.</li>
+          <li className="text-text-muted px-3 py-2 text-xs">No workspaces yet.</li>
         )}
         {items.map((w) => (
           <li key={w.id}>
@@ -173,27 +182,28 @@ function SwitcherPanel({ anchorRef, items, onSelect, activatingId, onClose, onCr
               <WorkspaceGlyph filled={w.isActive} />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate font-medium text-text">{w.name}</span>
+                  <span className="text-text truncate font-medium">{w.name}</span>
                   {w.isActive && (
-                    <span className="rounded-[var(--radius-sm)] bg-accent/20 px-1 py-0.5 text-[9px] font-medium tracking-wide text-accent uppercase">
+                    <span className="bg-accent/20 text-accent rounded-[var(--radius-sm)] px-1 py-0.5 text-[9px] font-medium tracking-wide uppercase">
                       Active
                     </span>
                   )}
                 </div>
-                <div className="mt-0.5 truncate font-mono text-[10px] tabular-nums text-text-faint">
-                  {w.scopeMode === "all" ? "All Drive" : w.scopeFolderName ?? w.scopeFolderId} · {w.fileCount.toLocaleString()} files
+                <div className="text-text-faint mt-0.5 truncate font-mono text-[10px] tabular-nums">
+                  {w.scopeMode === "all" ? "All Drive" : (w.scopeFolderName ?? w.scopeFolderId)} ·{" "}
+                  {w.fileCount.toLocaleString()} files
                 </div>
               </div>
-              {activatingId === w.id && <Spinner className="h-3 w-3 text-text-faint" />}
+              {activatingId === w.id && <Spinner className="text-text-faint h-3 w-3" />}
             </button>
           </li>
         ))}
       </ul>
-      <div className="border-t border-border p-1">
+      <div className="border-border border-t p-1">
         <button
           type="button"
           onClick={onCreateNew}
-          className="flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+          className="text-text-muted hover:bg-surface-2 hover:text-text flex w-full items-center gap-2 rounded-[var(--radius-sm)] px-3 py-2 text-left text-sm"
         >
           <PlusIcon />
           Add workspace…
@@ -212,15 +222,36 @@ function WorkspaceGlyph({ filled = false }: { filled?: boolean }) {
       viewBox="0 0 14 14"
       className={cn("flex-shrink-0", filled ? "text-accent" : "text-text-faint")}
     >
-      <rect x="1.5" y="2.5" width="11" height="9" rx="1.5" fill={filled ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.3" />
-      <path d="M4 5.5h6M4 8.5h4" stroke={filled ? "white" : "currentColor"} strokeWidth="1.2" strokeLinecap="round" />
+      <rect
+        x="1.5"
+        y="2.5"
+        width="11"
+        height="9"
+        rx="1.5"
+        fill={filled ? "currentColor" : "none"}
+        stroke="currentColor"
+        strokeWidth="1.3"
+      />
+      <path
+        d="M4 5.5h6M4 8.5h4"
+        stroke={filled ? "white" : "currentColor"}
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
     </svg>
   );
 }
 function ChevronDown() {
   return (
     <svg width="10" height="10" viewBox="0 0 12 12" className="text-text-faint">
-      <path d="M2 4l4 4 4-4" stroke="currentColor" strokeWidth="1.5" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M2 4l4 4 4-4"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        fill="none"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

@@ -198,9 +198,7 @@ export function Lightbox({ openId }: LightboxProps) {
             </div>
 
             {/* Prev/next arrows (desktop) */}
-            {cachedIndex > 0 && (
-              <NavArrow direction="left" onClick={() => navigate(-1)} />
-            )}
+            {cachedIndex > 0 && <NavArrow direction="left" onClick={() => navigate(-1)} />}
             {cachedIndex >= 0 && cachedIndex < cachedItems.length - 1 && (
               <NavArrow direction="right" onClick={() => navigate(1)} />
             )}
@@ -249,9 +247,23 @@ function NavArrow({ direction, onClick }: { direction: "left" | "right"; onClick
     >
       <svg width="14" height="14" viewBox="0 0 14 14">
         {direction === "left" ? (
-          <path d="M9 2L4 7l5 5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M9 2L4 7l5 5"
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         ) : (
-          <path d="M5 2l5 5-5 5" stroke="currentColor" strokeWidth="2" fill="none" strokeLinecap="round" strokeLinejoin="round" />
+          <path
+            d="M5 2l5 5-5 5"
+            stroke="currentColor"
+            strokeWidth="2"
+            fill="none"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
         )}
       </svg>
     </button>
@@ -268,7 +280,13 @@ function CloseIcon() {
 function DownloadIcon() {
   return (
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-      <path d="M7 1.5v8M3.5 6L7 9.5 10.5 6M2 12.5h10" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+      <path
+        d="M7 1.5v8M3.5 6L7 9.5 10.5 6M2 12.5h10"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }

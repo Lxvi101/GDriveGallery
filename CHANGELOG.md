@@ -8,6 +8,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+
+- **Optional deployment password lock** via `APP_PASSWORD`. A Next.js
+  middleware applies an HTTP Basic Auth gate to dynamic routes while leaving
+  static assets and the health check available to infrastructure probes.
 - **Workspaces** — multiple saved scopes with per-workspace exclusions and
   favorites. Toolbar workspace switcher + sidebar list with quick activate
   and delete. Files index is global; switching is instant (no re-sync).
@@ -29,6 +33,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   templates, CI workflow.
 
 ### Changed
+
 - **Sync engine** drives the union of every workspace's scope instead of a
   single global scope. New `lib/sync/scope.ts` resolves and caches each
   workspace's descendant set.
@@ -42,6 +47,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   with a single `hasWorkspace` boolean.
 
 ### Performance
+
 - **Thumbnail fast path skips sharp re-encoding** when Drive's CDN already
   returns a properly-sized image. New `content_type` column in `thumb_cache`
   preserves the real MIME type.
@@ -54,6 +60,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   un-thumbnailable files.
 
 ### Database
+
 - **Migration v3** — `thumb_cache.content_type` column.
 - **Migration v4** — `workspaces`, `workspace_scope_descendants`,
   `favorites` tables; per-workspace `workspace_id` columns on
@@ -63,6 +70,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   read by the runtime.
 
 ### Removed
+
 - **`POST /api/setup/scope`** — superseded by `POST /api/workspaces`.
 - **`settingsRepo.getScope/setScope/clearScope`** — superseded by
   `workspacesRepo` + `getActiveWorkspace()`.

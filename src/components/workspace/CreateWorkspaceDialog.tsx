@@ -88,23 +88,28 @@ export function CreateWorkspaceDialog({ open, onClose }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5 shadow-[var(--shadow-elevated)]">
+      <div className="border-border bg-surface flex w-full max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-elevated)]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-medium text-text">New workspace</h2>
-            <p className="mt-1 text-xs text-text-muted">
+            <h2 className="text-text text-base font-medium">New workspace</h2>
+            <p className="text-text-muted mt-1 text-xs">
               A workspace is a saved scope. Each one keeps its own exclusions and favorites.
             </p>
           </div>
           <IconButton aria-label="Close" onClick={onClose}>
             <svg width="14" height="14" viewBox="0 0 14 14">
-              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <path
+                d="M3 3l8 8M11 3l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
             </svg>
           </IconButton>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <label htmlFor="ws-name" className="text-xs text-text-muted">
+          <label htmlFor="ws-name" className="text-text-muted text-xs">
             Name
           </label>
           <input
@@ -114,7 +119,7 @@ export function CreateWorkspaceDialog({ open, onClose }: Props) {
             onChange={(e) => setName(e.target.value)}
             placeholder="Family photos"
             autoFocus
-            className="h-9 rounded-[var(--radius-md)] border border-border bg-surface-2 px-2.5 text-sm focus:border-accent focus:outline-none"
+            className="border-border bg-surface-2 focus:border-accent h-9 rounded-[var(--radius-md)] border px-2.5 text-sm focus:outline-none"
           />
         </div>
 
@@ -133,11 +138,9 @@ export function CreateWorkspaceDialog({ open, onClose }: Props) {
           />
         </div>
 
-        {scopeMode === "folder" && (
-          <FolderPicker onChange={setFolder} />
-        )}
+        {scopeMode === "folder" && <FolderPicker onChange={setFolder} />}
 
-        <label className="flex items-center gap-2 text-xs text-text-muted">
+        <label className="text-text-muted flex items-center gap-2 text-xs">
           <input
             type="checkbox"
             checked={activate}
@@ -181,8 +184,8 @@ function ScopeOption({
         selected ? "border-accent bg-surface-2" : "border-border hover:bg-surface-2",
       )}
     >
-      <span className="text-sm font-medium text-text">{title}</span>
-      <span className="text-xs text-text-muted">{description}</span>
+      <span className="text-text text-sm font-medium">{title}</span>
+      <span className="text-text-muted text-xs">{description}</span>
     </button>
   );
 }

@@ -1,5 +1,5 @@
 # --- Builder -----------------------------------------------------------------
-FROM oven/bun:1.3 AS builder
+FROM oven/bun:1.3.6 AS builder
 WORKDIR /app
 
 # Install deps (cached layer)
@@ -8,11 +8,13 @@ RUN bun install --frozen-lockfile
 
 # Build
 COPY . .
+# Keep the runner copy valid in clean clones even while there are no assets.
+RUN mkdir -p public
 ENV NODE_ENV=production
 RUN bun run build
 
 # --- Runner ------------------------------------------------------------------
-FROM oven/bun:1.3 AS runner
+FROM oven/bun:1.3.6 AS runner
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=3000

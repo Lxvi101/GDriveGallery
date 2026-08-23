@@ -28,7 +28,6 @@ export const POST = withRoute(async (req) => {
   const parsed = Body.safeParse(body);
   if (!parsed.success) throw new BadRequestError("Invalid body", { issues: parsed.error.issues });
 
-  const result =
-    parsed.data.mode === "all" ? await clearCache() : await clearOrphans();
+  const result = parsed.data.mode === "all" ? await clearCache() : await clearOrphans();
   return jsonOk({ ok: true, mode: parsed.data.mode, ...result });
 });

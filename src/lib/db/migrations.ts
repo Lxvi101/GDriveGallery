@@ -178,14 +178,19 @@ const MIGRATIONS: Migration[] = [
 export function runMigrations(handle: DatabaseType): void {
   const log = logger().child({ component: "migrations" });
   const current = (handle.pragma("user_version", { simple: true }) as number) ?? 0;
-  const pending = MIGRATIONS.filter((m) => m.version > current).sort((a, b) => a.version - b.version);
+  const pending = MIGRATIONS.filter((m) => m.version > current).sort(
+    (a, b) => a.version - b.version,
+  );
   if (pending.length === 0) {
     log.debug({ version: current }, "schema up to date");
     return;
   }
 
   for (const migration of pending) {
-    log.info({ version: migration.version, description: migration.description }, "applying migration");
+    log.info(
+      { version: migration.version, description: migration.description },
+      "applying migration",
+    );
     const tx = handle.transaction(() => {
       handle.exec(migration.up);
       handle.pragma(`user_version = ${migration.version}`);

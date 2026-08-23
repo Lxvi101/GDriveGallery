@@ -79,9 +79,7 @@ export async function clearOrphans(): Promise<{ entriesRemoved: number; bytesRem
   let bytes = 0;
   for (const o of orphans) {
     bytes += o.bytes;
-    db()
-      .prepare("DELETE FROM thumb_cache WHERE file_id = ? AND size = ?")
-      .run(o.file_id, o.size);
+    db().prepare("DELETE FROM thumb_cache WHERE file_id = ? AND size = ?").run(o.file_id, o.size);
     const file = path.join(paths.thumbsDir, `${o.file_id}_${o.size}.webp`);
     try {
       await fsp.unlink(file);

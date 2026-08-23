@@ -47,7 +47,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
     <>
       <aside
         className={cn(
-          "flex flex-col border-r border-border bg-surface",
+          "border-border bg-surface flex flex-col border-r",
           // Stick directly under the 3.5rem-tall sticky toolbar; height is
           // capped to the viewport-minus-toolbar so the inner div can own
           // its own scroll axis.
@@ -64,8 +64,8 @@ export function Sidebar({ open, onClose }: SidebarProps) {
         aria-label="Library sidebar"
       >
         <div className="flex min-w-[17rem] flex-col" style={{ height: "100%" }}>
-          <header className="border-b border-border px-3 py-2.5">
-            <p className="text-[10px] font-semibold tracking-[0.08em] text-text-faint uppercase">
+          <header className="border-border border-b px-3 py-2.5">
+            <p className="text-text-faint text-[10px] font-semibold tracking-[0.08em] uppercase">
               Library
             </p>
           </header>
@@ -81,7 +81,7 @@ export function Sidebar({ open, onClose }: SidebarProps) {
             <ExcludedFoldersSection onAddRequest={() => setAddExclusionOpen(true)} />
             <CacheSection />
 
-            <div className="px-3 pt-2 pb-4 text-[10px] leading-snug text-text-faint">
+            <div className="text-text-faint px-3 pt-2 pb-4 text-[10px] leading-snug">
               Workspaces, exclusions, and favorites are stored locally. Nothing in your Drive is
               modified.
             </div>
@@ -115,9 +115,9 @@ export function SidebarSection({
   children: ReactNode;
 }) {
   return (
-    <section className="border-b border-border/60 py-2 last:border-b-0">
+    <section className="border-border/60 border-b py-2 last:border-b-0">
       <header className="flex items-center justify-between gap-2 px-3 py-1">
-        <h3 className="text-[10px] font-semibold tracking-[0.08em] text-text-faint uppercase">
+        <h3 className="text-text-faint text-[10px] font-semibold tracking-[0.08em] uppercase">
           {title}
         </h3>
         {action}

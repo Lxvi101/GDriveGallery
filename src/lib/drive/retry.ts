@@ -47,12 +47,16 @@ interface ClassifiedError {
 function classify(err: unknown): ClassifiedError {
   if (err instanceof GaxiosError) {
     const status = err.response?.status ?? 0;
-    const data = err.response?.data as { error?: { errors?: Array<{ reason?: string }>; message?: string } } | undefined;
+    const data = err.response?.data as
+      | { error?: { errors?: Array<{ reason?: string }>; message?: string } }
+      | undefined;
     const reason = data?.error?.errors?.[0]?.reason;
     const message = data?.error?.message ?? err.message;
 
-    if (status === 401) return { retryable: true, forceTokenRefresh: true, publicMessage: message, status, reason };
-    if (status === 429) return { retryable: true, forceTokenRefresh: false, publicMessage: message, status, reason };
+    if (status === 401)
+      return { retryable: true, forceTokenRefresh: true, publicMessage: message, status, reason };
+    if (status === 429)
+      return { retryable: true, forceTokenRefresh: false, publicMessage: message, status, reason };
     if (status === 403 && (reason === "rateLimitExceeded" || reason === "userRateLimitExceeded")) {
       return { retryable: true, forceTokenRefresh: false, publicMessage: message, status, reason };
     }
@@ -91,10 +95,18 @@ export async function withRetry<T>(fn: () => Promise<T>, opts: RetryOptions = {}
 
       if (!c.retryable || attempt >= cfg.attempts - 1) {
         if (c.status === 401) throw new AuthExpiredError();
-        if (c.status === 429 || c.reason === "rateLimitExceeded" || c.reason === "userRateLimitExceeded") {
+        if (
+          c.status === 429 ||
+          c.reason === "rateLimitExceeded" ||
+          c.reason === "userRateLimitExceeded"
+        ) {
           throw new RateLimitError(c.publicMessage);
         }
-        throw new DriveApiError(c.publicMessage, { status: c.status, reason: c.reason, cause: err });
+        throw new DriveApiError(c.publicMessage, {
+          status: c.status,
+          reason: c.reason,
+          cause: err,
+        });
       }
 
       const delay = Math.min(cfg.baseMs * 2 ** attempt, cfg.capMs);

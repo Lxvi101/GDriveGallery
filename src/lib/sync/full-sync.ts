@@ -24,7 +24,9 @@ import { resolveAndCacheWorkspaceScopes } from "./scope";
  * workspace's scope subtree — files no workspace cares about are not
  * indexed at all (saving Drive API quota and disk).
  */
-export async function runFullSync(signal?: AbortSignal): Promise<{ upserts: number; deletes: number }> {
+export async function runFullSync(
+  signal?: AbortSignal,
+): Promise<{ upserts: number; deletes: number }> {
   const log = logger().child({ component: "full-sync" });
   if (workspacesRepo.count() === 0) {
     log.warn("no workspaces configured; skipping full sync");

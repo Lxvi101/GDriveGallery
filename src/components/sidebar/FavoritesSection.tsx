@@ -36,7 +36,7 @@ export function FavoritesSection() {
       >
         <StarGlyph filled={on} />
         <span className="flex-1 text-left">Favorites</span>
-        <span className="font-mono text-[10px] tabular-nums text-text-faint">{count}</span>
+        <span className="text-text-faint font-mono text-[10px] tabular-nums">{count}</span>
       </button>
     </SidebarSection>
   );

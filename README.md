@@ -13,7 +13,7 @@ It's read-only — nothing in your Drive is ever modified. Everything cached
 lives on your machine. No third-party servers.
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![CI](https://github.com/USERNAME/gdrive-gallery/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
+[![CI](https://github.com/Lxvi101/gdrive-gallery/actions/workflows/ci.yml/badge.svg)](.github/workflows/ci.yml)
 [![Built with Next.js 15](https://img.shields.io/badge/Next.js-15-black)](https://nextjs.org)
 [![Built with Bun](https://img.shields.io/badge/Bun-1.3-fbf0df)](https://bun.sh)
 
@@ -73,7 +73,7 @@ Next.js 15 (App Router) · React 19 · TypeScript (strict) · Tailwind CSS 4
 ### 2. Install + run
 
 ```bash
-git clone https://github.com/USERNAME/gdrive-gallery.git
+git clone https://github.com/Lxvi101/gdrive-gallery.git
 cd gdrive-gallery
 cp .env.example .env.local
 # fill in GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
@@ -109,12 +109,16 @@ docker run -d -p 3000:3000 \
   -e GOOGLE_CLIENT_ID=... \
   -e GOOGLE_CLIENT_SECRET=... \
   -e APP_BASE_URL=https://your.domain \
+  -e APP_PASSWORD=choose-a-long-random-password \
   -v gdg-data:/data \
   gdrive-gallery
 ```
 
 When deploying to a real domain, register a second OAuth redirect URI under
-that domain and set `APP_BASE_URL` to it.
+that domain and set `APP_BASE_URL` to it. Set `APP_PASSWORD` to enable the
+built-in single-password gate, and always put the app behind HTTPS; leave it
+unset for local development. For multi-user or internet-facing deployments,
+prefer a dedicated authentication proxy or private network.
 
 ---
 
@@ -191,48 +195,48 @@ Key design choices:
 
 ## API surface
 
-| Method | Path                                    | Notes                                  |
-| ------ | --------------------------------------- | -------------------------------------- |
-| GET    | `/api/auth/google/start`                | Begin OAuth                            |
-| GET    | `/api/auth/google/callback`             | OAuth redirect target                  |
+| Method | Path                                    | Notes                                     |
+| ------ | --------------------------------------- | ----------------------------------------- |
+| GET    | `/api/auth/google/start`                | Begin OAuth                               |
+| GET    | `/api/auth/google/callback`             | OAuth redirect target                     |
 | GET    | `/api/auth/status`                      | `{ authenticated, email?, hasWorkspace }` |
-| GET    | `/api/workspaces`                       | List workspaces with active flag       |
-| POST   | `/api/workspaces`                       | Create a new workspace                 |
-| PATCH  | `/api/workspaces/[id]`                  | Rename / change scope                  |
-| DELETE | `/api/workspaces/[id]`                  | Delete (cascade-deletes related rows)  |
-| POST   | `/api/workspaces/[id]/activate`         | Switch active workspace                |
-| GET    | `/api/files`                            | Paginated, scoped to active workspace  |
-| GET    | `/api/files/[id]`                       | Single file DTO                        |
-| GET    | `/api/thumb/[id]?size=`                 | Cached thumbnail (immutable)           |
-| GET    | `/api/media/[id]`                       | Range-aware media stream proxy         |
-| GET    | `/api/download/[id]`                    | Same as media + Content-Disposition    |
-| POST   | `/api/favorites/[id]`                   | Add to active workspace's favorites    |
-| DELETE | `/api/favorites/[id]`                   | Remove favorite                        |
-| GET    | `/api/exclusions`                       | List workspace's excluded folders      |
-| POST   | `/api/exclusions`                       | Exclude a folder                       |
-| DELETE | `/api/exclusions/[folderId]`            | Restore a folder                       |
-| GET    | `/api/drive/folders?parent=`            | Folder picker                          |
-| GET    | `/api/drive/folder/[id]`                | Folder name lookup                     |
-| GET    | `/api/drive/folder/[id]/ancestors?max=` | Breadcrumb chain (used by exclude UI)  |
-| GET    | `/api/cache/stats`                      | Thumbnail cache totals + breakdown     |
-| POST   | `/api/cache/clear`                      | `{ mode: 'all' \| 'orphans' }`         |
-| GET    | `/api/events`                           | SSE: upsert / delete / invalidate      |
-| POST   | `/api/sync/run`                         | Manual full or incremental sync        |
-| GET    | `/api/sync/status`                      | Sync state snapshot                    |
-| GET    | `/api/health`                           | 200 if DB / cache / sync healthy       |
+| GET    | `/api/workspaces`                       | List workspaces with active flag          |
+| POST   | `/api/workspaces`                       | Create a new workspace                    |
+| PATCH  | `/api/workspaces/[id]`                  | Rename / change scope                     |
+| DELETE | `/api/workspaces/[id]`                  | Delete (cascade-deletes related rows)     |
+| POST   | `/api/workspaces/[id]/activate`         | Switch active workspace                   |
+| GET    | `/api/files`                            | Paginated, scoped to active workspace     |
+| GET    | `/api/files/[id]`                       | Single file DTO                           |
+| GET    | `/api/thumb/[id]?size=`                 | Cached thumbnail (immutable)              |
+| GET    | `/api/media/[id]`                       | Range-aware media stream proxy            |
+| GET    | `/api/download/[id]`                    | Same as media + Content-Disposition       |
+| POST   | `/api/favorites/[id]`                   | Add to active workspace's favorites       |
+| DELETE | `/api/favorites/[id]`                   | Remove favorite                           |
+| GET    | `/api/exclusions`                       | List workspace's excluded folders         |
+| POST   | `/api/exclusions`                       | Exclude a folder                          |
+| DELETE | `/api/exclusions/[folderId]`            | Restore a folder                          |
+| GET    | `/api/drive/folders?parent=`            | Folder picker                             |
+| GET    | `/api/drive/folder/[id]`                | Folder name lookup                        |
+| GET    | `/api/drive/folder/[id]/ancestors?max=` | Breadcrumb chain (used by exclude UI)     |
+| GET    | `/api/cache/stats`                      | Thumbnail cache totals + breakdown        |
+| POST   | `/api/cache/clear`                      | `{ mode: 'all' \| 'orphans' }`            |
+| GET    | `/api/events`                           | SSE: upsert / delete / invalidate         |
+| POST   | `/api/sync/run`                         | Manual full or incremental sync           |
+| GET    | `/api/sync/status`                      | Sync state snapshot                       |
+| GET    | `/api/health`                           | 200 if DB / cache / sync healthy          |
 
 ---
 
 ## Keyboard shortcuts
 
-| Context  | Key       | Action            |
-| -------- | --------- | ----------------- |
-| Anywhere | `⌘/Ctrl +`| Zoom in           |
-| Anywhere | `⌘/Ctrl -`| Zoom out          |
-| Lightbox | `← / →`   | Prev / next       |
-| Lightbox | `Esc`     | Close             |
-| Lightbox | `D`       | Download          |
-| Lightbox | `I`       | Toggle info pane  |
+| Context  | Key        | Action           |
+| -------- | ---------- | ---------------- |
+| Anywhere | `⌘/Ctrl +` | Zoom in          |
+| Anywhere | `⌘/Ctrl -` | Zoom out         |
+| Lightbox | `← / →`    | Prev / next      |
+| Lightbox | `Esc`      | Close            |
+| Lightbox | `D`        | Download         |
+| Lightbox | `I`        | Toggle info pane |
 
 ---
 

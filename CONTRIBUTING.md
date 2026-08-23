@@ -14,7 +14,7 @@ its terms.
 ## Getting set up
 
 ```bash
-git clone https://github.com/USERNAME/gdrive-gallery.git
+git clone https://github.com/Lxvi101/gdrive-gallery.git
 cd gdrive-gallery
 bun install
 cp .env.example .env.local   # fill in your Google OAuth credentials
@@ -27,13 +27,13 @@ You'll need a Google Cloud OAuth client — see the
 
 ### Useful commands
 
-| Command            | What it does                                 |
-| ------------------ | -------------------------------------------- |
-| `bun run dev`      | Next.js dev server with Turbopack            |
-| `bun run build`    | Production build (`next build`)              |
-| `bun run start`    | Start production server                      |
-| `bun run typecheck`| `tsc --noEmit` — strict TS check             |
-| `bun run doctor`   | Smoke-test env / DB / cache / OAuth          |
+| Command             | What it does                        |
+| ------------------- | ----------------------------------- |
+| `bun run dev`       | Next.js dev server with Turbopack   |
+| `bun run build`     | Production build (`next build`)     |
+| `bun run start`     | Start production server             |
+| `bun run typecheck` | `tsc --noEmit` — strict TS check    |
+| `bun run doctor`    | Smoke-test env / DB / cache / OAuth |
 
 ## Project layout
 

@@ -88,10 +88,7 @@ export function Gallery() {
 
   const virtualizer = useWindowVirtualizer({
     count: chunks.length,
-    estimateSize: useCallback(
-      (i: number) => chunks[i]?.height ?? 300,
-      [chunks],
-    ),
+    estimateSize: useCallback((i: number) => chunks[i]?.height ?? 300, [chunks]),
     overscan: 2,
     scrollMargin: offsetRef.current,
   });
@@ -121,7 +118,12 @@ export function Gallery() {
     }
   }, [apiError, router]);
 
-  if (isError && apiError && apiError.code !== "AUTH_REQUIRED" && apiError.code !== "AUTH_EXPIRED") {
+  if (
+    isError &&
+    apiError &&
+    apiError.code !== "AUTH_REQUIRED" &&
+    apiError.code !== "AUTH_EXPIRED"
+  ) {
     return (
       <EmptyState
         title="Couldn't load files"
@@ -130,7 +132,7 @@ export function Gallery() {
           <button
             type="button"
             onClick={() => location.reload()}
-            className="text-sm text-accent underline-offset-2 hover:underline"
+            className="text-accent text-sm underline-offset-2 hover:underline"
           >
             Retry
           </button>
@@ -175,14 +177,18 @@ export function Gallery() {
                   transform: `translateY(${vRow.start - virtualizer.options.scrollMargin}px)`,
                 }}
               >
-                <ChunkView chunk={chunk} priority={vRow.index === 0} onOpen={onOpenLightbox(router)} />
+                <ChunkView
+                  chunk={chunk}
+                  priority={vRow.index === 0}
+                  onOpen={onOpenLightbox(router)}
+                />
               </div>
             );
           })}
         </div>
 
         {/* Footer: loading / end */}
-        <div className="mt-6 flex items-center justify-center text-xs text-text-faint">
+        <div className="text-text-faint mt-6 flex items-center justify-center text-xs">
           {isFetchingNextPage && (
             <span className="inline-flex items-center gap-2">
               <Spinner className="h-3 w-3" /> Loading more…
@@ -217,7 +223,11 @@ function ChunkView({
   return (
     <div className="flex flex-col" style={{ gap: GAP }}>
       {chunk.rows.map((row, rIdx) => (
-        <div key={`${chunk.startRowIndex}-${rIdx}`} className="relative w-full" style={{ height: row.height }}>
+        <div
+          key={`${chunk.startRowIndex}-${rIdx}`}
+          className="relative w-full"
+          style={{ height: row.height }}
+        >
           {row.tiles.map((t) => (
             <div
               key={t.file.id}

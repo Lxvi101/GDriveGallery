@@ -15,8 +15,7 @@ const variantStyles: Record<Variant, string> = {
     "bg-accent text-white hover:bg-accent-hover active:translate-y-px disabled:opacity-50 disabled:pointer-events-none",
   ghost:
     "bg-transparent text-text hover:bg-surface-2 border border-border disabled:opacity-50 disabled:pointer-events-none",
-  danger:
-    "bg-danger text-white hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none",
+  danger: "bg-danger text-white hover:opacity-90 disabled:opacity-50 disabled:pointer-events-none",
 };
 
 const sizeStyles: Record<Size, string> = {

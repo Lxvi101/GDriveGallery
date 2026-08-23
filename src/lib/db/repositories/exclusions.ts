@@ -62,9 +62,7 @@ export const exclusionsRepo = {
   setDescendants(workspaceId: string, folderId: string, descendantIds: Iterable<string>): void {
     const tx = db().transaction((ids: string[]) => {
       db()
-        .prepare(
-          "DELETE FROM excluded_descendants WHERE workspace_id = ? AND folder_id = ?",
-        )
+        .prepare("DELETE FROM excluded_descendants WHERE workspace_id = ? AND folder_id = ?")
         .run(workspaceId, folderId);
       const stmt = db().prepare(
         `INSERT OR IGNORE INTO excluded_descendants (workspace_id, folder_id, descendant_id)

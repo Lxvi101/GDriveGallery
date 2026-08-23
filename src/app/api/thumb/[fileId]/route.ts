@@ -32,10 +32,9 @@ export const GET = withRoute<{ fileId: string }>(async (req, ctx) => {
   const url = new URL(req.url);
   const sizeRaw = Number(url.searchParams.get("size") ?? "320");
   if (!Number.isFinite(sizeRaw) || !isThumbSize(sizeRaw)) {
-    throw new BadRequestError(
-      `Invalid size; allowed: ${ALLOWED_SIZES.join(", ")}`,
-      { received: sizeRaw },
-    );
+    throw new BadRequestError(`Invalid size; allowed: ${ALLOWED_SIZES.join(", ")}`, {
+      received: sizeRaw,
+    });
   }
 
   const ifNoneMatch = req.headers.get("if-none-match");

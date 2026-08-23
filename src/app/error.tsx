@@ -19,11 +19,11 @@ export default function GlobalError({
       <body>
         <div className="mx-auto flex min-h-dvh max-w-lg flex-col items-center justify-center gap-3 px-6 text-center">
           <h1 className="text-lg font-semibold">Something went wrong</h1>
-          <p className="text-sm text-text-muted">{error.message}</p>
+          <p className="text-text-muted text-sm">{error.message}</p>
           <button
             type="button"
             onClick={() => reset()}
-            className="text-sm text-accent underline-offset-2 hover:underline"
+            className="text-accent text-sm underline-offset-2 hover:underline"
           >
             Reload
           </button>

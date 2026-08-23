@@ -78,7 +78,9 @@ export function stopWorker(): void {
 }
 
 /** Manual trigger entry. */
-export async function triggerSync(mode: "full" | "incremental"): Promise<{ upserts: number; deletes: number }> {
+export async function triggerSync(
+  mode: "full" | "incremental",
+): Promise<{ upserts: number; deletes: number }> {
   if (!isAuthenticated()) throw new Error("Not authenticated");
   if (workspacesRepo.count() === 0) throw new Error("No workspaces configured");
 

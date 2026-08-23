@@ -42,24 +42,24 @@ export function CacheSection() {
   return (
     <SidebarSection title="Cache">
       {isLoading && (
-        <div className="flex items-center gap-2 px-3 py-2 text-xs text-text-faint">
+        <div className="text-text-faint flex items-center gap-2 px-3 py-2 text-xs">
           <Spinner className="h-3 w-3" /> Loading…
         </div>
       )}
       {data && (
-        <div className="px-3 py-1 text-xs text-text-muted">
+        <div className="text-text-muted px-3 py-1 text-xs">
           <div className="flex items-baseline justify-between gap-2">
             <span>Disk size</span>
-            <span className="font-mono tabular-nums text-text">{formatBytes(data.diskBytes)}</span>
+            <span className="text-text font-mono tabular-nums">{formatBytes(data.diskBytes)}</span>
           </div>
           <div className="flex items-baseline justify-between gap-2">
             <span>Thumbnails</span>
-            <span className="font-mono tabular-nums text-text">
+            <span className="text-text font-mono tabular-nums">
               {data.totalEntries.toLocaleString()}
             </span>
           </div>
           {data.perSize.length > 0 && (
-            <div className="mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums text-text-faint">
+            <div className="text-text-faint mt-1.5 grid grid-cols-2 gap-x-3 gap-y-0.5 font-mono text-[10px] tabular-nums">
               {data.perSize.map((row) => (
                 <div key={row.size} className="flex justify-between">
                   <span>{row.size}px</span>
@@ -98,7 +98,7 @@ export function CacheSection() {
         >
           Clear all
         </Button>
-        {clear.isPending && <Spinner className="h-3 w-3 self-center text-text-faint" />}
+        {clear.isPending && <Spinner className="text-text-faint h-3 w-3 self-center" />}
       </div>
     </SidebarSection>
   );

@@ -94,15 +94,20 @@ export function TileContextMenu({ file, position, onClose, onOpen }: Props) {
       ref={ref}
       role="menu"
       style={{ top: -9999, left: -9999 }}
-      className="fixed z-[60] w-64 rounded-[var(--radius-md)] border border-border bg-surface shadow-[var(--shadow-elevated)]"
+      className="border-border bg-surface fixed z-[60] w-64 rounded-[var(--radius-md)] border shadow-[var(--shadow-elevated)]"
       onContextMenu={(e) => e.preventDefault()}
     >
-      <p className="truncate border-b border-border px-3 py-2 font-mono text-[11px] text-text-faint">
+      <p className="border-border text-text-faint truncate border-b px-3 py-2 font-mono text-[11px]">
         {file.name}
       </p>
 
       {view === "main" ? (
-        <MainMenu file={file} onOpen={onOpen} onClose={onClose} onHideFolder={() => setView("hide")} />
+        <MainMenu
+          file={file}
+          onOpen={onOpen}
+          onClose={onClose}
+          onHideFolder={() => setView("hide")}
+        />
       ) : (
         <HideFolderInline file={file} onClose={onClose} onBack={() => setView("main")} />
       )}
@@ -255,19 +260,21 @@ function HideFolderInline({ file, onClose, onBack }: HideProps) {
       <button
         type="button"
         onClick={onBack}
-        className="flex w-full items-center gap-1.5 border-b border-border px-3 py-1.5 text-[10px] font-semibold tracking-[0.08em] text-text-faint uppercase hover:bg-surface-2 hover:text-text"
+        className="border-border text-text-faint hover:bg-surface-2 hover:text-text flex w-full items-center gap-1.5 border-b px-3 py-1.5 text-[10px] font-semibold tracking-[0.08em] uppercase"
       >
         <ChevronLeft />
         Hide containing folder
       </button>
       <div className="max-h-[260px] overflow-auto py-1">
         {isLoading && (
-          <div className="flex items-center gap-2 px-3 py-2 text-xs text-text-faint">
+          <div className="text-text-faint flex items-center gap-2 px-3 py-2 text-xs">
             <Spinner className="h-3 w-3" /> Resolving folder hierarchy…
           </div>
         )}
         {allFailed && !isLoading && (
-          <p className="px-3 py-2 text-xs text-text-muted">Couldn't resolve the folder hierarchy.</p>
+          <p className="text-text-muted px-3 py-2 text-xs">
+            Couldn't resolve the folder hierarchy.
+          </p>
         )}
         {!isLoading &&
           file.parents.map((parentId, i) => {
@@ -276,9 +283,9 @@ function HideFolderInline({ file, onClose, onBack }: HideProps) {
             const chain = q.data?.chain ?? (q.isError ? [{ id: parentId, name: parentId }] : []);
             if (chain.length === 0) return null;
             return (
-              <div key={parentId} className={cn(i > 0 && "mt-1 border-t border-border pt-1")}>
+              <div key={parentId} className={cn(i > 0 && "border-border mt-1 border-t pt-1")}>
                 {file.parents.length > 1 && (
-                  <p className="px-3 py-1 text-[10px] tracking-wide text-text-faint uppercase">
+                  <p className="text-text-faint px-3 py-1 text-[10px] tracking-wide uppercase">
                     Path {i + 1}
                   </p>
                 )}
@@ -303,7 +310,7 @@ function HideFolderInline({ file, onClose, onBack }: HideProps) {
                       }
                     >
                       {depth > 0 && (
-                        <span aria-hidden className="-ml-3 flex-shrink-0 font-mono text-text-faint">
+                        <span aria-hidden className="text-text-faint -ml-3 flex-shrink-0 font-mono">
                           ↳
                         </span>
                       )}
@@ -311,7 +318,7 @@ function HideFolderInline({ file, onClose, onBack }: HideProps) {
                       <span className="flex-1 truncate" title={folder.name}>
                         {folder.name}
                       </span>
-                      {isPending && <Spinner className="h-3 w-3 text-text-faint" />}
+                      {isPending && <Spinner className="text-text-faint h-3 w-3" />}
                     </button>
                   );
                 })}
@@ -365,7 +372,11 @@ function Item(props: AnchorItemProps | ButtonItemProps) {
           onClick={disabled ? (e) => e.preventDefault() : onClick}
           className={className}
         >
-          {icon && <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-text-muted">{icon}</span>}
+          {icon && (
+            <span className="text-text-muted flex h-4 w-4 flex-shrink-0 items-center justify-center">
+              {icon}
+            </span>
+          )}
           <span className="flex-1">{label}</span>
           {trailing}
         </a>
@@ -381,7 +392,11 @@ function Item(props: AnchorItemProps | ButtonItemProps) {
         disabled={disabled}
         className={className}
       >
-        {icon && <span className="flex h-4 w-4 flex-shrink-0 items-center justify-center text-text-muted">{icon}</span>}
+        {icon && (
+          <span className="text-text-muted flex h-4 w-4 flex-shrink-0 items-center justify-center">
+            {icon}
+          </span>
+        )}
         <span className="flex-1">{label}</span>
         {trailing}
       </button>
@@ -390,7 +405,7 @@ function Item(props: AnchorItemProps | ButtonItemProps) {
 }
 
 function Separator() {
-  return <li role="separator" className="my-1 border-t border-border" />;
+  return <li role="separator" className="border-border my-1 border-t" />;
 }
 
 // ─────────────────────────────────────────────────────────────────────────

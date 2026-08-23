@@ -26,8 +26,8 @@ yarn-error.log*
 .pnpm-debug.log*
 
 # local env files
-.env*.local
-.env
+.env*
+!.env.example
 
 # vercel
 .vercel
@@ -40,11 +40,15 @@ next-env.d.ts
 .idea/
 .vscode/
 
-# bun
-bun.lock
-bun.lockb
+# local Codex launcher state
+.welcome
 
 # project caches
 .gdrive-gallery/
 data/
 logs/
+credentials.enc
+credentials.salt
+*.db
+*.db-shm
+*.db-wal

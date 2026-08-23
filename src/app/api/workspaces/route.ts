@@ -60,7 +60,7 @@ export const POST = withRoute(async (req) => {
   const data = parsed.data;
   const folderName =
     data.scope.mode === "folder"
-      ? data.scope.folderName ?? (await getFolderName(data.scope.folderId)) ?? data.scope.folderId
+      ? (data.scope.folderName ?? (await getFolderName(data.scope.folderId)) ?? data.scope.folderId)
       : undefined;
 
   const created = workspacesRepo.create({

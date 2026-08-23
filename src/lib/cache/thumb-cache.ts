@@ -128,9 +128,12 @@ async function loadFileMeta(fileId: string): Promise<FileMeta> {
 
   const d = await drive();
   const res = await driveRun(() =>
-    withRetry(() => d.files.get({ fileId, fields: "id,modifiedTime,thumbnailLink,mimeType,size" }), {
-      op: "files.get",
-    }),
+    withRetry(
+      () => d.files.get({ fileId, fields: "id,modifiedTime,thumbnailLink,mimeType,size" }),
+      {
+        op: "files.get",
+      },
+    ),
   );
   if (!res.data.id) throw new NotFoundError("File not found");
   return {
@@ -169,7 +172,10 @@ const THUMB_LINK_TIMEOUT_MS = 8_000;
  */
 const ALT_MEDIA_SIZE_CAP_BYTES = 25 * 1024 * 1024; // 25 MB
 
-async function fetchFromThumbnailLink(meta: FileMeta, size: ThumbSize): Promise<FetchedThumb | null> {
+async function fetchFromThumbnailLink(
+  meta: FileMeta,
+  size: ThumbSize,
+): Promise<FetchedThumb | null> {
   if (!meta.thumbnail_link) return null;
   const url = rewriteThumbLink(meta.thumbnail_link, size);
   const auth = await requireAuthenticatedClient();
@@ -238,11 +244,7 @@ async function fetchFromAltMedia(meta: FileMeta): Promise<FetchedThumb | null> {
   const d = await drive();
   const res = await driveRun(() =>
     withRetry(
-      () =>
-        d.files.get(
-          { fileId: meta.id, alt: "media" },
-          { responseType: "arraybuffer" },
-        ),
+      () => d.files.get({ fileId: meta.id, alt: "media" }, { responseType: "arraybuffer" }),
       { op: "files.get.media" },
     ),
   );
@@ -314,75 +316,75 @@ export async function getThumb(fileId: string, size: ThumbSize): Promise<ThumbRe
   }
 
   const key = `${fileId}_${size}_${meta.modified_time}`;
-  const built: BuiltThumb = await inflight.run(key, async () => {
-    // Three-stage strategy, fastest path first:
-    //
-    //   1. Fast path — fetch Drive's `thumbnailLink` and SAVE THE RAW BYTES.
-    //      Drive's CDN already resized to `=s<size>`, so re-encoding through
-    //      sharp would burn ~30-100 ms of CPU per call for marginal disk
-    //      savings (single-user app, disk is cheap). Skipping it lets the
-    //      warmer run far more in parallel without saturating CPU.
-    //
-    //   2. Sharp-from-CDN fallback — only used when Drive returned HTML
-    //      (rare; happens for files in transient sharing states). We try to
-    //      decode + re-encode whatever we got. Mostly a defensive layer.
-    //
-    //   3. alt=media + sharp — final fallback that fetches the FULL ORIGINAL
-    //      file and resizes it. Required for HEIC, raw camera files, files
-    //      with no thumbnailLink, etc. Slow but rare.
-    let lastErr: unknown = null;
+  const built: BuiltThumb = await inflight
+    .run(key, async () => {
+      // Three-stage strategy, fastest path first:
+      //
+      //   1. Fast path — fetch Drive's `thumbnailLink` and SAVE THE RAW BYTES.
+      //      Drive's CDN already resized to `=s<size>`, so re-encoding through
+      //      sharp would burn ~30-100 ms of CPU per call for marginal disk
+      //      savings (single-user app, disk is cheap). Skipping it lets the
+      //      warmer run far more in parallel without saturating CPU.
+      //
+      //   2. Sharp-from-CDN fallback — only used when Drive returned HTML
+      //      (rare; happens for files in transient sharing states). We try to
+      //      decode + re-encode whatever we got. Mostly a defensive layer.
+      //
+      //   3. alt=media + sharp — final fallback that fetches the FULL ORIGINAL
+      //      file and resizes it. Required for HEIC, raw camera files, files
+      //      with no thumbnailLink, etc. Slow but rare.
+      let lastErr: unknown = null;
 
-    // 1) Fast path: thumbnailLink, no re-encode
-    const fromLink = await fetchFromThumbnailLink(meta, size).catch((err) => {
-      lastErr = err;
-      return null;
-    });
-    if (fromLink) {
-      return { bytes: fromLink.bytes, contentType: fromLink.contentType };
-    }
-
-    // 2/3) Sharp fallback from alt=media (the only source we know is the
-    // original file bytes, which sharp can resize correctly). Returns null
-    // for video files and oversize files — we don't waste bandwidth.
-    const fromAlt = await fetchFromAltMedia(meta).catch((err) => {
-      lastErr = err;
-      return null;
-    });
-    if (fromAlt) {
-      try {
-        const encoded = await encodeWebp(fromAlt.bytes, size);
-        return { bytes: encoded, contentType: "image/webp" };
-      } catch (err) {
-        log().debug(
-          { fileId, err: (err as Error).message },
-          "sharp could not encode source from alt=media",
-        );
+      // 1) Fast path: thumbnailLink, no re-encode
+      const fromLink = await fetchFromThumbnailLink(meta, size).catch((err) => {
         lastErr = err;
+        return null;
+      });
+      if (fromLink) {
+        return { bytes: fromLink.bytes, contentType: fromLink.contentType };
       }
-    }
 
-    // Both the CDN thumbnail and the alt=media + sharp paths failed. Distinguish
-    // "we genuinely can't make a thumb for this" (415) from "internal failure" (500):
-    // most cases here are videos with no thumbnailLink and exotic image formats — both
-    // are user-visible "no preview" situations, not bugs.
-    throw new UnsupportedMediaError(
-      `No thumbnail available for ${fileId}@${size}`,
-    );
-  }).catch((err) => {
-    // If anything other than UnsupportedMediaError leaks out, wrap it cleanly.
-    if (err instanceof UnsupportedMediaError) {
-      // Persist the sentinel so future requests for this (fileId, size, modifiedTime)
-      // short-circuit at the cache check above — no Drive round-trip, no log noise.
-      // The row carries 0 bytes; nothing is written to disk.
-      try {
-        indexCached(fileId, size, meta.modified_time, 0, UNSUPPORTED_CONTENT_TYPE);
-      } catch {
-        /* persisting the sentinel is best-effort */
+      // 2/3) Sharp fallback from alt=media (the only source we know is the
+      // original file bytes, which sharp can resize correctly). Returns null
+      // for video files and oversize files — we don't waste bandwidth.
+      const fromAlt = await fetchFromAltMedia(meta).catch((err) => {
+        lastErr = err;
+        return null;
+      });
+      if (fromAlt) {
+        try {
+          const encoded = await encodeWebp(fromAlt.bytes, size);
+          return { bytes: encoded, contentType: "image/webp" };
+        } catch (err) {
+          log().debug(
+            { fileId, err: (err as Error).message },
+            "sharp could not encode source from alt=media",
+          );
+          lastErr = err;
+        }
       }
-      throw err;
-    }
-    throw new CacheError(`Failed to build thumbnail for ${fileId}@${size}`, err);
-  });
+
+      // Both the CDN thumbnail and the alt=media + sharp paths failed. Distinguish
+      // "we genuinely can't make a thumb for this" (415) from "internal failure" (500):
+      // most cases here are videos with no thumbnailLink and exotic image formats — both
+      // are user-visible "no preview" situations, not bugs.
+      throw new UnsupportedMediaError(`No thumbnail available for ${fileId}@${size}`);
+    })
+    .catch((err) => {
+      // If anything other than UnsupportedMediaError leaks out, wrap it cleanly.
+      if (err instanceof UnsupportedMediaError) {
+        // Persist the sentinel so future requests for this (fileId, size, modifiedTime)
+        // short-circuit at the cache check above — no Drive round-trip, no log noise.
+        // The row carries 0 bytes; nothing is written to disk.
+        try {
+          indexCached(fileId, size, meta.modified_time, 0, UNSUPPORTED_CONTENT_TYPE);
+        } catch {
+          /* persisting the sentinel is best-effort */
+        }
+        throw err;
+      }
+      throw new CacheError(`Failed to build thumbnail for ${fileId}@${size}`, err);
+    });
 
   await writeAtomically(thumbPath(fileId, size), built.bytes);
   indexCached(fileId, size, meta.modified_time, built.bytes.byteLength, built.contentType);

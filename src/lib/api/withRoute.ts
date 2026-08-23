@@ -33,7 +33,11 @@ export function withRoute<P extends Record<string, string | string[]> = Record<s
       const res = await handler(req, { ...ctx, reqId });
       const headers = new Headers(res.headers);
       if (!headers.has("x-request-id")) headers.set("x-request-id", reqId);
-      const cloned = new Response(res.body, { status: res.status, statusText: res.statusText, headers });
+      const cloned = new Response(res.body, {
+        status: res.status,
+        statusText: res.statusText,
+        headers,
+      });
       log.info({ status: res.status, durMs: Math.round(performance.now() - start) }, "request");
       return cloned;
     } catch (err) {

@@ -8,9 +8,9 @@ import { withRetry } from "./retry";
  * `hasChildren` so the UI can render disclosure arrows without a second
  * round-trip per folder.
  */
-export async function listChildFolders(parentId: string = "root"): Promise<
-  Array<{ id: string; name: string; hasChildren: boolean }>
-> {
+export async function listChildFolders(
+  parentId: string = "root",
+): Promise<Array<{ id: string; name: string; hasChildren: boolean }>> {
   const d = await drive();
   const folders: DriveFile[] = [];
   let pageToken: string | undefined;
@@ -84,10 +84,9 @@ export async function getFolderInfo(folderId: string): Promise<FolderInfo | null
   const d = await drive();
   try {
     const res = await driveRun(() =>
-      withRetry(
-        () => d.files.get({ fileId: folderId, fields: "id,name,mimeType,parents" }),
-        { op: "folders.info" },
-      ),
+      withRetry(() => d.files.get({ fileId: folderId, fields: "id,name,mimeType,parents" }), {
+        op: "folders.info",
+      }),
     );
     if (res.data.mimeType !== "application/vnd.google-apps.folder") return null;
     return {
@@ -139,7 +138,10 @@ export async function getAncestorChain(
  * Resolve every descendant folder id (including the root) for a folder subtree.
  * BFS through Drive's "single-level parents" model.
  */
-export async function expandFolderSubtree(rootId: string, signal?: AbortSignal): Promise<Set<string>> {
+export async function expandFolderSubtree(
+  rootId: string,
+  signal?: AbortSignal,
+): Promise<Set<string>> {
   const d = await drive();
   const seen = new Set<string>([rootId]);
   const queue: string[] = [rootId];

@@ -81,8 +81,7 @@ export function driveFileToUpsert(file: DriveFile): FileUpsert | null {
   const vid = file.videoMediaMetadata ?? null;
   const width = img?.width ?? vid?.width ?? null;
   const height = img?.height ?? vid?.height ?? null;
-  const durationMs =
-    vid?.durationMillis != null ? Number(vid.durationMillis) || null : null;
+  const durationMs = vid?.durationMillis != null ? Number(vid.durationMillis) || null : null;
 
   return {
     id: file.id,

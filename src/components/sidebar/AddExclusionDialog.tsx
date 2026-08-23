@@ -81,17 +81,22 @@ export function AddExclusionDialog({ open, onClose }: Props) {
         if (e.target === e.currentTarget) onClose();
       }}
     >
-      <div className="flex w-full max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border border-border bg-surface p-5 shadow-[var(--shadow-elevated)]">
+      <div className="border-border bg-surface flex w-full max-w-md flex-col gap-4 rounded-[var(--radius-lg)] border p-5 shadow-[var(--shadow-elevated)]">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h2 className="text-base font-medium text-text">Exclude a folder</h2>
-            <p className="mt-1 text-xs text-text-muted">
+            <h2 className="text-text text-base font-medium">Exclude a folder</h2>
+            <p className="text-text-muted mt-1 text-xs">
               Hides everything inside this folder and its subfolders from the gallery.
             </p>
           </div>
           <IconButton aria-label="Close" onClick={onClose}>
             <svg width="14" height="14" viewBox="0 0 14 14">
-              <path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+              <path
+                d="M3 3l8 8M11 3l-8 8"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+              />
             </svg>
           </IconButton>
         </div>
